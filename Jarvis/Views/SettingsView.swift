@@ -10,6 +10,7 @@ struct SettingsView: View {
 
     @Bindable var model: JarvisViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var showPrayerScreen = false
     @State private var showCityPicker = false
     @State private var showHadithsScreen = false
@@ -434,6 +435,25 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
 
+                    section(t("Связь", "Байланыс", "Aloqa")) {
+                        Button {
+                            open("https://www.instagram.com/zeytun_ing?bqrl=MXQ5Zno5cXluZXpmOA==")
+                        } label: {
+                            socialRow("Instagram", "@zeytun_ing") { InstagramBadge() }
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider()
+                            .overlay(Color.jarvisCyan.opacity(0.12))
+
+                        Button {
+                            open("https://wa.me/9060033000")
+                        } label: {
+                            socialRow("WhatsApp", "+7 906 003-30-00") { WhatsAppBadge() }
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {
                         Text(t(
                             "Скажите «Адам» и сразу команду: «Адам, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
@@ -700,6 +720,34 @@ struct SettingsView: View {
         }
     }
 
+    private func open(_ string: String) {
+        if let url = URL(string: string) {
+            openURL(url)
+        }
+    }
+
+    private func socialRow<Icon: View>(
+        _ title: String,
+        _ subtitle: String,
+        @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        HStack(spacing: 12) {
+            icon()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.jarvisCyan)
+        }
+    }
+
     private func command(_ title: String, _ example: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
@@ -722,6 +770,49 @@ struct SettingsView: View {
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+private struct InstagramBadge: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.99, green: 0.45, blue: 0.22),
+                            Color(red: 0.78, green: 0.17, blue: 0.56),
+                            Color(red: 0.45, green: 0.15, blue: 0.72)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 34, height: 34)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .stroke(Color.white, lineWidth: 1.6)
+                .frame(width: 19, height: 19)
+            Circle()
+                .stroke(Color.white, lineWidth: 1.6)
+                .frame(width: 8, height: 8)
+            Circle()
+                .fill(Color.white)
+                .frame(width: 3, height: 3)
+                .offset(x: 7, y: -7)
+        }
+    }
+}
+
+private struct WhatsAppBadge: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(red: 0.145, green: 0.827, blue: 0.4))
+                .frame(width: 34, height: 34)
+            Image(systemName: "phone.bubble.left.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+        }
     }
 }
 
