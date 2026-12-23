@@ -120,6 +120,9 @@ struct ContentView: View {
             // «Время намаза» — времена намаза на сегодня.
             guard url.scheme == "adam" else { return }
             switch url.host {
+            case "tasbih":
+                model.showTasbihScreen = true
+                return
             case "iftar", "times":
                 prayerScreenFocus = .times
             default:

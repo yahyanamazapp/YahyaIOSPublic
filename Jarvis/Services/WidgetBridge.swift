@@ -16,6 +16,9 @@ enum WidgetBridge {
     private static let hadithKey = "widget.hadith"
     private static let cityKey = "widget.city"
     private static let kindKey = "widget.kind"
+    private static let tasbihCountKey = "widget.tasbihCount"
+    private static let tasbihGoalKey = "widget.tasbihGoal"
+    private static let tasbihWidgetKind = "com.organizationName.Jarvis.jarviswidgetextension.tasbih"
 
     /// Вид виджета «Адам» на главном экране.
     enum HomeWidgetKind: String, CaseIterable, Identifiable {
@@ -59,5 +62,21 @@ enum WidgetBridge {
         defaults.set(city, forKey: cityKey)
 
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Передаёт счёт и цель тасбиха виджету и обновляет его.
+    static func updateTasbih(count: Int, goal: Int) {
+        guard let defaults = UserDefaults(suiteName: appGroup) else { return }
+        defaults.set(count, forKey: tasbihCountKey)
+        defaults.set(goal, forKey: tasbihGoalKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: tasbihWidgetKind)
+    }
+
+    /// Подтягивает текущие счёт и цель тасбиха из памяти приложения в общую память.
+    static func syncTasbihFromApp() {
+        let defaults = UserDefaults.standard
+        let goal = (defaults.object(forKey: "AdamTasbihGoal") as? Int) ?? 33
+        let count = defaults.integer(forKey: "AdamTasbihCount")
+        updateTasbih(count: count, goal: goal)
     }
 }

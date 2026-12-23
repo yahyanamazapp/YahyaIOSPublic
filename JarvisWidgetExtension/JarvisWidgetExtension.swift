@@ -6,6 +6,8 @@ private let prayersKey = "widget.prayers"
 private let hadithKey = "widget.hadith"
 private let cityKey = "widget.city"
 private let kindKey = "widget.kind"
+private let tasbihCountKey = "widget.tasbihCount"
+private let tasbihGoalKey = "widget.tasbihGoal"
 
 private let widgetBackground = Color(red: 0.02, green: 0.082, blue: 0.059)
 private let widgetCyan = Color(red: 0.914, green: 0.765, blue: 0.459)
@@ -356,6 +358,109 @@ struct AdamWidgetEntryView: View {
     }
 }
 
+// MARK: - Тасбих
+
+struct TasbihWidgetEntry: TimelineEntry {
+    let date: Date
+    let count: Int
+    let goal: Int
+}
+
+struct TasbihWidgetProvider: TimelineProvider {
+
+    func placeholder(in context: Context) -> TasbihWidgetEntry {
+        TasbihWidgetEntry(date: Date(), count: 33, goal: 99)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (TasbihWidgetEntry) -> Void) {
+        completion(loadEntry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TasbihWidgetEntry>) -> Void) {
+        let entry = loadEntry()
+        let next = Date().addingTimeInterval(60 * 60)
+        completion(Timeline(entries: [entry], policy: .after(next)))
+    }
+
+    private func loadEntry() -> TasbihWidgetEntry {
+        let defaults = UserDefaults(suiteName: appGroup)
+        let rawGoal = (defaults?.object(forKey: tasbihGoalKey) as? Int) ?? 33
+        let goal = max(1, rawGoal)
+        let count = max(0, defaults?.integer(forKey: tasbihCountKey) ?? 0)
+        return TasbihWidgetEntry(date: Date(), count: count, goal: goal)
+    }
+}
+
+struct TasbihWidgetView: View {
+
+    @Environment(\.widgetFamily) private var family
+    var entry: TasbihWidgetEntry
+
+    private var progress: Double {
+        guard entry.goal > 0 else { return 0 }
+        return min(1, Double(entry.count) / Double(entry.goal))
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 5) {
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(widgetCyan)
+                Text("Тасбих")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(widgetCyan.opacity(0.9))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+
+            ZStack {
+                Circle()
+                    .stroke(widgetCyan.opacity(0.18), lineWidth: 5)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(widgetCyan, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(entry.count)")
+                    .font(.system(size: family == .systemSmall ? 30 : 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(6)
+            }
+            .frame(width: family == .systemSmall ? 86 : 100, height: family == .systemSmall ? 86 : 100)
+
+            Spacer(minLength: 0)
+
+            Text("Цель \(entry.goal)")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .widgetURL(URL(string: "adam://tasbih"))
+        .containerBackground(for: .widget) {
+            widgetBackground
+        }
+    }
+}
+
+struct TasbihWidget: Widget {
+    let kind: String = "com.organizationName.Jarvis.jarviswidgetextension.tasbih"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: TasbihWidgetProvider()) { entry in
+            TasbihWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Тасбих")
+        .description("Текущий счёт зикра и цель. Нажатие открывает экран «Тасбих».")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
 struct JarvisWidgetExtensionWidget: Widget {
     let kind: String = "com.organizationName.Jarvis.jarviswidgetextension.widget"
 
@@ -513,6 +618,7 @@ struct JarvisWidgetExtensionBundle: WidgetBundle {
         JarvisWidgetExtensionWidget()
         IftarWidget()
         PrayerTimeWidget()
+        TasbihWidget()
         AdamLockRectWidget()
         AdamLockCircularWidget()
     }

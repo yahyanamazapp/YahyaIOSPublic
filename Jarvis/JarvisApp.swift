@@ -17,6 +17,9 @@ struct JarvisApp: App {
         // Настройки синхронизируются через iCloud: при открытии
         // подтягиваем их с других устройств.
         SettingsSync.shared.start()
+
+        // Счёт и цель тасбиха сразу передаём виджету.
+        WidgetBridge.syncTasbihFromApp()
     }
 
     var body: some Scene {

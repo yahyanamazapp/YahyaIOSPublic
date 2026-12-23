@@ -70,6 +70,15 @@ struct TasbihView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear {
+            WidgetBridge.updateTasbih(count: count, goal: goal)
+        }
+        .onChange(of: count) { _, newValue in
+            WidgetBridge.updateTasbih(count: newValue, goal: goal)
+        }
+        .onChange(of: goal) { _, newValue in
+            WidgetBridge.updateTasbih(count: count, goal: newValue)
+        }
     }
 
     // MARK: - Counter
