@@ -39,7 +39,7 @@ struct AboutView: View {
 
     private var changes: [String] {
         [
-            t("Экран «Дуа»", "«Дұға» экраны", "«Duo» ekrani"),
+            t("Раздел «Дуа» на месте «Поддержать»", "«Қолдау» орнындағы «Дұға» бөлімі", "«Qoʻllab-quvvatlash» oʻrnida «Duo» boʻlimi"),
             t("Раздел «Спонсоры» на экране «Поддержать»", "«Қолдау» экранындағы «Демеушілер» бөлімі", "«Qoʻllab-quvvatlash» ekranida «Homiylar» boʻlimi"),
             t("Напоминание о пятничной молитве", "Жұма намазын еске салу", "Juma namozini eslatish"),
             t("Ссылки Instagram и WhatsApp", "Instagram және WhatsApp сілтемелері", "Instagram va WhatsApp havolalari"),

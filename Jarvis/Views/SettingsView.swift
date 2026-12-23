@@ -409,7 +409,9 @@ struct SettingsView: View {
                             .padding(.top, 2)
                         }
                         .buttonStyle(.plain)
+                    }
 
+                    section(t("Дуа", "Дұға", "Duo")) {
                         Button {
                             showDuasScreen = true
                         } label: {
@@ -418,33 +420,11 @@ struct SettingsView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(Color.jarvisCyan)
                                     .frame(width: 20)
-                                Text(t("Дуа", "Дұға", "Duo"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.top, 2)
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    section(t("Поддержать", "Колдоо", "Qoʻllab-quvvatlash")) {
-                        Button {
-                            showDonateScreen = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "heart.circle")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Color.jarvisCyan)
-                                    .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(t("Поддержать Адама", "Адамды колдоо", "Adamni qoʻllab-quvvatlash"))
+                                    Text(t("Дуа", "Дұға", "Duo"))
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.white)
-                                    Text(t("Пожертвование через СБП", "СБП аркылуу кайрымдуулук", "SBP orqali ehson"))
+                                    Text(t("Из Корана и сунны", "Құран және сүннеттен", "Qurʼon va sunnatdan"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -471,6 +451,33 @@ struct SettingsView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.white)
                                     Text(t("Версия и изменения", "Нұсқа және өзгерістер", "Versiya va oʻzgarishlar"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    section(t("Поддержать", "Колдоо", "Qoʻllab-quvvatlash")) {
+                        Button {
+                            showDonateScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "heart.circle")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Поддержать Адама", "Адамды колдоо", "Adamni qoʻllab-quvvatlash"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t("Пожертвование через СБП", "СБП аркылуу кайрымдуулук", "SBP orqali ehson"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
