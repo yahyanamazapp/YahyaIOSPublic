@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var showTasbihScreen = false
     @State private var showDonateScreen = false
     @State private var showNotificationsScreen = false
+    @State private var showAboutScreen = false
     @State private var widgetKind = WidgetBridge.kind
     @AppStorage("AdamVoiceGender") private var voiceGender = VoiceGender.female.rawValue
     @AppStorage("AdamVoiceRate") private var voiceRate = 0.5
@@ -435,6 +436,33 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
 
+                    section(t("О приложении", "Қолданба туралы", "Ilova haqida")) {
+                        Button {
+                            showAboutScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "info.circle")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("О Адаме", "Адам туралы", "Adam haqida"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t("Версия и изменения", "Нұсқа және өзгерістер", "Versiya va oʻzgarishlar"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {
                         Text(t(
                             "Скажите «Адам» и сразу команду: «Адам, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
@@ -555,6 +583,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showDonateScreen) {
             DonateView()
+        }
+        .sheet(isPresented: $showAboutScreen) {
+            AboutView()
         }
     }
 
