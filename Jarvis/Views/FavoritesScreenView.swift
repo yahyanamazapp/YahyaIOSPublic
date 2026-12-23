@@ -37,7 +37,9 @@ struct FavoritesScreenView: View {
         guard !words.isEmpty else { return list }
         return list.filter { hadith in
             let text = hadith.lowercased().replacingOccurrences(of: "ё", with: "е")
-            return words.allSatisfy { text.contains($0) }
+            let source = "Сахих аль-Бухари".lowercased().replacingOccurrences(of: "ё", with: "е")
+            let haystack = text + " " + source
+            return words.allSatisfy { haystack.contains($0) }
         }
     }
 
