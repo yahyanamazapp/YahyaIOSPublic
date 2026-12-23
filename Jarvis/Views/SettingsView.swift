@@ -435,25 +435,6 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
 
-                    section(t("Связь", "Байланыс", "Aloqa")) {
-                        Button {
-                            open("https://www.instagram.com/zeytun_ing?bqrl=MXQ5Zno5cXluZXpmOA==")
-                        } label: {
-                            socialRow("Instagram", "@zeytun_ing") { InstagramBadge() }
-                        }
-                        .buttonStyle(.plain)
-
-                        Divider()
-                            .overlay(Color.jarvisCyan.opacity(0.12))
-
-                        Button {
-                            open("https://wa.me/9060033000")
-                        } label: {
-                            socialRow("WhatsApp", "+7 906 003-30-00") { WhatsAppBadge() }
-                        }
-                        .buttonStyle(.plain)
-                    }
-
                     section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {
                         Text(t(
                             "Скажите «Адам» и сразу команду: «Адам, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
@@ -773,7 +754,7 @@ struct SettingsView: View {
     }
 }
 
-private struct InstagramBadge: View {
+struct InstagramBadge: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -803,7 +784,7 @@ private struct InstagramBadge: View {
     }
 }
 
-private struct WhatsAppBadge: View {
+struct WhatsAppBadge: View {
     var body: some View {
         ZStack {
             Circle()

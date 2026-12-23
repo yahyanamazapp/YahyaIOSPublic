@@ -71,6 +71,9 @@ struct DonateView: View {
                         }
                         .buttonStyle(.plain)
                         .padding(.top, 4)
+
+                        SponsorsSection()
+                            .padding(.top, 8)
                     }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 28)
