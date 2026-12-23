@@ -20,6 +20,29 @@ struct JarvisApp: App {
 
         // Счёт и цель тасбиха сразу передаём виджету.
         WidgetBridge.syncTasbihFromApp()
+
+        // Отмечаем запуск приложения в личной статистике Адама.
+        Self.trackLaunch()
+    }
+
+    private static let trackingURLs = [
+        "https://adamstats--preview.freemilk.app/api/track",
+        "https://adamstats.freemilk.app/api/track",
+    ]
+
+    private static func trackLaunch(_ index: Int = 0) {
+        guard index < trackingURLs.count, let url = URL(string: trackingURLs[index]) else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("{\"platform\":\"ios\"}".utf8)
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if error != nil || status < 200 || status >= 300 {
+                Self.trackLaunch(index + 1)
+            }
+        }.resume()
     }
 
     var body: some Scene {
