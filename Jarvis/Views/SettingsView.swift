@@ -1,0 +1,730 @@
+//
+//  SettingsView.swift
+//  Jarvis
+//
+
+import SwiftUI
+import AVFoundation
+
+struct SettingsView: View {
+
+    @Bindable var model: JarvisViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var showPrayerScreen = false
+    @State private var showCityPicker = false
+    @State private var showHadithsScreen = false
+    @State private var showFavoritesScreen = false
+    @State private var showHelpScreen = false
+    @State private var showTasbihScreen = false
+    @State private var showDonateScreen = false
+    @State private var showNotificationsScreen = false
+    @State private var widgetKind = WidgetBridge.kind
+    @AppStorage("AdamVoiceGender") private var voiceGender = VoiceGender.female.rawValue
+    @AppStorage("AdamVoiceRate") private var voiceRate = 0.5
+    @AppStorage(speechLanguageKey) private var speechLanguage = SpeechLanguage.russian.rawValue
+    @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
+
+    private var canOpenSettings: Bool {
+        model.listener.isListening && model.listener.permissionDenied
+    }
+
+    private var hasAIKey: Bool {
+        ApiKeyManager.shared.has(key: JarvisAI.keyName)
+    }
+
+    private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
+        Lang.tr(lang, ru, kk, uz)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    section(t("Язык", "Тіл", "Til")) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Button {
+                                lang = language.rawValue
+                            } label: {
+                                HStack {
+                                    Text(language.title)
+                                        .font(.subheadline.weight(lang == language.rawValue ? .semibold : .regular))
+                                        .foregroundStyle(lang == language.rawValue ? Color.jarvisCyan : Color.white.opacity(0.9))
+                                    Spacer()
+                                    if lang == language.rawValue {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(Color.jarvisCyan)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Text(t(
+                            "Язык надписей в приложении. Голосовые команды и ответы Адама пока звучат по-русски.",
+                            "Қолданбадағы жазулардың тілі. Дауыстық командалар мен Адамның жауаптары әзірге орысша.",
+                            "Ilovadagi yozuvlar tili. Ovozli buyruqlar va Adamning javoblari hozircha rus tilida."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    section(t("Голос", "Дауыс", "Ovoz")) {
+                        Toggle(isOn: $model.voiceReplies) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t("Отвечать голосом", "Дауыспен жауап беру", "Ovoz bilan javob berish"))
+                                    .foregroundStyle(.white)
+                                Text(t(
+                                    "Адам проговаривает ответы вслух.",
+                                    "Адам жауаптарын дауыстап айтады.",
+                                    "Adam javoblarini ovoz chiqarib aytadi."
+                                ))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(Color.jarvisCyan)
+
+                        Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(t("Голос Адама", "Адамның дауысы", "Adamning ovozi"))
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+
+                            HStack(spacing: 8) {
+                                ForEach(availableVoiceGenders, id: \.rawValue) { gender in
+                                    voiceGenderButton(gender)
+                                }
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(t("Скорость речи", "Сөйлеу жылдамдығы", "Nutq tezligi"))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Text("\(Int((voiceRate / 0.5) * 100))%")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+                            }
+                            Slider(value: $voiceRate, in: 0.35...0.65, step: 0.05)
+                                .tint(Color.jarvisCyan)
+                                .onChange(of: voiceRate) { _, _ in
+                                    SettingsSync.shared.push(.voiceRate)
+                                }
+                            Text(t(
+                                "Слева медленнее, справа быстрее. Выбор сразу применяется к ответам.",
+                                "Сол жақта баяуырақ, оң жақта жылдамырақ. Таңдау жауаптарға бірден қолданылады.",
+                                "Chapda sekinroq, oʻngda tezroq. Tanlov javoblarga darhol qoʻllanadi."
+                            ))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(t("Язык общения", "Сөйлесу тілі", "Muloqot tili"))
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+                            HStack(spacing: 8) {
+                                talkLanguageButton(.russian)
+                                talkLanguageButton(.english)
+                            }
+                            Text(t(
+                                "На этом языке Адам слушает голос, отвечает и присылает уведомления. Имя всегда «Адам» / «Adam».",
+                                "Осы тілде Адам дауысты тыңдап, жауап береді және хабарламалар жібереді. Аты әрқашан «Адам» / «Adam».",
+                                "Shu tilda Adam ovozni tinglaydi, javob beradi va bildirishnomalar yuboradi. Ismi doim «Адам» / «Adam»."
+                            ))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    section(t("ИИ", "ЖИ", "AI")) {
+                        Toggle(isOn: $model.smartReplies) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t("Умные ответы", "Ақылды жауаптар", "Aqlli javoblar"))
+                                    .foregroundStyle(.white)
+                                Text(t(
+                                    "Не встроенную команду Адам отправляет языковой модели и озвучивает её ответ.",
+                                    "Кірістірілген команда болмаса, Адам оны тілдік модельге жіберіп, жауабын дауыстап айтады.",
+                                    "Oʻrnatilgan buyruq boʻlmasa, Adam uni til modeliga yuborib, javobini ovoz chiqarib aytadi."
+                                ))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(Color.jarvisCyan)
+
+                        Text(hasAIKey
+                            ? t(
+                                "Ключ ИИ сохранён: Адам отвечает на любые вопросы.",
+                                "ЖИ кілті сақталған: Адам кез келген сұраққа жауап береді.",
+                                "AI kaliti saqlangan: Adam har qanday savolga javob beradi."
+                            )
+                            : t(
+                                "Ключ ИИ не задан — без него Адам отвечает только на встроенные команды. Ключ OpenAI можно создать на platform.openai.com/api-keys и ввести в приложении.",
+                                "ЖИ кілті енгізілмеген — онсыз Адам тек кірістірілген командаларға жауап береді. OpenAI кілтін platform.openai.com/api-keys сайтында жасап, қолданбаға енгізуге болады.",
+                                "AI kaliti kiritilmagan — usiz Adam faqat oʻrnatilgan buyruqlarga javob beradi. OpenAI kalitini platform.openai.com/api-keys saytida yaratib, ilovaga kiritish mumkin."
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(hasAIKey ? Color.secondary : Color.orange)
+                    }
+
+                    section("\(t("Намаз", "Намаз", "Namoz")) — \(PrayerTimesService.shared.cityName)") {
+                        let service = PrayerTimesService.shared
+
+                        Button {
+                            showCityPicker = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Город для намаза", "Намаз үшін қала", "Namoz uchun shahar"))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.white)
+                                    Text(service.cityName)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                        if service.todayTimes.isEmpty {
+                            Text(service.status)
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.8))
+                        } else {
+                            ForEach(service.todayTimes) { prayer in
+                                HStack {
+                                    Text(prayer.name)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.white.opacity(0.9))
+                                    Spacer()
+                                    Text(prayerTimeText(prayer.date))
+                                        .font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(Color.jarvisCyan)
+                                }
+                            }
+                            Text(t(
+                                "В начале каждого времени намаза придёт уведомление. В течение дня приходят хадисы из «Сахих аль-Бухари» — загружено \(service.hadithCount).",
+                                "Әр намаз уақытының басында хабарлама келеді. Күн бойы «Сахих әл-Бұхари» хадистері жіберіледі — жүктелді \(service.hadithCount).",
+                                "Har namoz vaqti boshlanganda bildirishnoma keladi. Kun davomida «Sahih al-Buxoriy» hadislari yuboriladi — yuklandi \(service.hadithCount)."
+                            ))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Toggle(isOn: Binding(
+                            get: { AdhanPlayer.shared.isEnabled },
+                            set: { newValue in
+                                AdhanPlayer.shared.isEnabled = newValue
+                                Task { await PrayerTimesService.shared.refresh() }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t("Азан в момент намаза", "Намаз мезетінде азан", "Namoz vaqtida azon"))
+                                    .foregroundStyle(.white)
+                                Text(t(
+                                    "Вместе с уведомлением прозвучит короткий азан, если телефон не в беззвучном режиме.",
+                                    "Телефон дыбыссыз режимде болмаса, хабарламамен бірге қысқа азан естіледі.",
+                                    "Telefon ovozsiz rejimda boʻlmasa, bildirishnoma bilan birga qisqa azon eshitiladi."
+                                ))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(Color.jarvisCyan)
+
+                        Button {
+                            AdhanPlayer.shared.toggle()
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: AdhanPlayer.shared.isPlaying ? "stop.fill" : "play.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                Text(AdhanPlayer.shared.isPlaying
+                                    ? t("Остановить", "Тоқтату", "Toʻxtatish")
+                                    : t("Послушать", "Тыңдау", "Tinglash"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showPrayerScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "moon.stars")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                Text(t("Экран намаза", "Намаз экраны", "Namoz ekrani"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 4)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showTasbihScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "hands.sparkles")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                Text(t("Тасбих", "Тасбих", "Tasbih"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 4)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showNotificationsScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "bell.badge")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                Text(t("Уведомления", "Хабарламалар", "Bildirishnomalar"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    section(t("Виджет на главном экране", "Башкы экрандагы виджет", "Bosh ekrandagi vidjet")) {
+                        ForEach(WidgetBridge.HomeWidgetKind.allCases) { kind in
+                            widgetKindRow(kind)
+                        }
+                        Text(t(
+                            "Виджет «Адам» на главном экране показывает выбранный вид. Обновляется сам по расписанию намаза, а нажатие открывает нужный экран.",
+                            "Башкы экрандагы «Адам» виджеті таңдалған түрді көрсетеді. Намаз кестесі бойынша өзі жаңарады, ал басу қажетті экранды ашады.",
+                            "Bosh ekrandagi «Adam» vidjeti tanlangan turni koʻrsatadi. Namoz jadvali boʻyicha oʻzi yangilanadi, bosilganda esa kerakli ekranni ochadi."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    section(t("Хадисы", "Хадистер", "Hadislar")) {
+                        Toggle(isOn: Binding(
+                            get: { PrayerTimesService.shared.favoritesOnlyHadiths },
+                            set: { newValue in
+                                PrayerTimesService.shared.favoritesOnlyHadiths = newValue
+                                Task { await PrayerTimesService.shared.refresh() }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t(
+                                    "Только избранные хадисы",
+                                    "Тек таңдаулы хадистер",
+                                    "Faqat tanlangan hadislar"
+                                ))
+                                    .foregroundStyle(.white)
+                                Text(t(
+                                    "Уведомления с хадисами берут текст только из избранного (если избранного нет — из всех).",
+                                    "Хадистері бар хабарламалар мәтінді тек таңдаулылардан алады (таңдаулылар болмаса — барлығынан).",
+                                    "Hadisli bildirishnomalar matnni faqat tanlanganlardan oladi (tanlanganlar boʻlmasa — barchasidan)."
+                                ))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(Color.jarvisCyan)
+
+                        Button {
+                            showHadithsScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "books.vertical")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                Text(t(
+                                    "Все хадисы «Сахих аль-Бухари»",
+                                    "«Сахих әл-Бұхари» хадистерінің бәрі",
+                                    "«Sahih al-Buxoriy» hadislarining barchasi"
+                                ))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showFavoritesScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "heart")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                Text(t("Избранное", "Таңдаулылар", "Tanlanganlar"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    section(t("Поддержать", "Колдоо", "Qoʻllab-quvvatlash")) {
+                        Button {
+                            showDonateScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "heart.circle")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Поддержать Адама", "Адамды колдоо", "Adamni qoʻllab-quvvatlash"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t("Пожертвование через СБП", "СБП аркылуу кайрымдуулук", "SBP orqali ehson"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {
+                        Text(t(
+                            "Скажите «Адам» и сразу команду: «Адам, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
+                            "«Адам» деп, бірден команда айтыңыз: «Адам, фонарик». Тек атын атасаңыз, мен «Тыңдап тұрмын» деп жауап беріп, команданы бірнеше секунд күтемін.",
+                            "«Adam» deb, darhol buyruq ayting: «Adam, fonar». Faqat ismini aytsangiz, men «Tinglayapman» deb javob berib, buyruqni bir necha soniya kutaman."
+                        ))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.8))
+                        Text(t(
+                            "Слушаю только пока приложение открыто: iOS не даёт приложению доступ к микрофону в фоне.",
+                            "Қолданба ашық тұрғанда ғана тыңдаймын: iOS қолданбаға микрофонды фонда пайдалануға рұқсат бермейді.",
+                            "Faqat ilova ochiq turganda tinglayman: iOS ilovaga mikrofonni fonda ishlatishga ruxsat bermaydi."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    section(t("Что я умею", "Не істей аламын", "Nima qila olaman")) {
+                        Button {
+                            showHelpScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "questionmark.circle")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                Text(t("Все команды", "Барлық командалар", "Barcha buyruqlar"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.bottom, 4)
+                        }
+                        .buttonStyle(.plain)
+
+                        command(t("Фонарик", "Фонарик", "Fonar"), "«Адам, включи фонарик», «выключи фонарик»")
+                        command(t("Экран", "Экран", "Ekran"), "«яркость ярче», «яркость тише», «яркость пятьдесят процентов»")
+                        command(t("Звонок", "Қоңырау", "Qoʻngʻiroq"), "«позвони маме», «позвони 8 900 000 00 00»")
+                        command(t("Приложения", "Қолданбалар", "Ilovalar"), "«открой настройки», «открой Telegram», «открой youtube.com»")
+                        command(t("Команды", "Командалар", "Buyruqlar"), "«выполни команду Домой» — запускает вашу команду из приложения «Команды»")
+                        command(t("Напоминания", "Еске салғыштар", "Eslatmalar"), "«напомни позвонить маме», «напомни через 10 минут выключить духовку»")
+                        command(t("Таймер", "Таймер", "Taymer"), "«таймер на 5 минут»")
+                        command(t("Поиск", "Іздеу", "Qidiruv"), "«найди рецепт борща»")
+                        command(t("Погода", "Ауа райы", "Ob-havo"), "«какая погода» — сейчас и на завтра; «погода на неделю» — прогноз на 7 дней карточкой")
+                        command(t("Брифинг", "Брифинг", "Brifing"), "«доброе утро» — погода, первое событие на сегодня и число напоминаний")
+                        command(t("Встречи", "Кездесулер", "Uchrashuvlar"), "«встреча с Анной завтра в три» — покажу карточку и сохраню в календарь по «да»")
+                        command(t("Сообщения", "Хабарламалар", "Xabarlar"), "«напиши маме, что буду поздно» — открою сообщение с готовым текстом и получателем")
+                        command(t("Умный дом", "Ақылды үй", "Aqlli uy"), "«включи свет на кухне», «выключи всё», «запусти сцену Домой», «какие устройства дома»")
+                        command(t("Экран намаза", "Намаз экраны", "Namoz ekrani"), "«открой намаз» — обратный отсчёт до намаза и хадис дня")
+                        command(t("Время намаза", "Намаз уақыты", "Namoz vaqti"), "«когда намаз» — следующий намаз и через сколько минут; «время намаза» — все времена на сегодня")
+                        command(t("Хадис дня", "Күннің хадисі", "Kunning hadisi"), "«Адам, хадис» — покажу хадис дня из «Сахих аль-Бухари» с кнопкой «Поделиться»")
+                        command(t("Хадисы", "Хадистер", "Hadislar"), "«открой хадисы» — список всех хадисов с поиском и избранным")
+                        command(t("Избранное", "Таңдаулылар", "Tanlanganlar"), "«прочитай избранное» — Адам прочитает избранный хадис вслух, повтор — следующий; «открой избранное» — экран избранных хадисов")
+                        command(t("Телефон", "Телефон", "Telefon"), "«который час», «заряд батареи», «что ты умеешь»")
+                        command(t("Повтори", "Қайтала", "Takrorla"), "«Адам, повтори» — ещё раз озвучит и покажет последний ответ")
+                    }
+
+                    if let error = model.listener.errorMessage {
+                        section(t("Доступ", "Рұқсат", "Ruxsat")) {
+                            Text(error)
+                                .font(.subheadline)
+                                .foregroundStyle(.orange)
+                            if canOpenSettings {
+                                Button(t("Открыть Настройки", "Баптауларды ашу", "Sozlamalarni ochish")) {
+                                    openSystemSettings()
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.jarvisCyan)
+                            }
+                        }
+                    }
+
+                    section(t("Про «Команды»", "«Командалар» туралы", "«Buyruqlar» haqida")) {
+                        Text(t(
+                            "iOS не разрешает приложению переключать Wi-Fi, Bluetooth, громкость и умный дом напрямую. Создайте команду в приложении «Команды» с любым именем, например «Домой», и скажите: «Адам, выполни команду Домой».",
+                            "iOS қолданбаға Wi-Fi, Bluetooth, дыбыс деңгейін және ақылды үйді тікелей ауыстыруға рұқсат бермейді. «Командалар» қолданбасында кез келген атаумен команда жасаңыз, мысалы «Домой», сосын айтыңыз: «Адам, выполни команду Домой».",
+                            "iOS ilovaga Wi-Fi, Bluetooth, ovoz balandligi va aqlli uyni toʻgʻridan-toʻgʻri almashtirishga ruxsat bermaydi. «Buyruqlar» ilovasida istalgan nom bilan buyruq yarating, masalan «Домой», soʻng ayting: «Адам, выполни команду Домой»."
+                        ))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                }
+                .padding(20)
+            }
+            .background(IslamicBackground())
+            .navigationTitle(t("Настройки", "Баптаулар", "Sozlamalar"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(t("Готово", "Дайын", "Tayyor")) { dismiss() }
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showPrayerScreen) {
+            PrayerScreenView()
+        }
+        .sheet(isPresented: $showCityPicker) {
+            CityPickerView()
+        }
+        .sheet(isPresented: $showHadithsScreen) {
+            HadithsScreenView()
+        }
+        .sheet(isPresented: $showNotificationsScreen) {
+            NotificationsScreenView()
+        }
+        .sheet(isPresented: $showFavoritesScreen) {
+            FavoritesScreenView()
+        }
+        .sheet(isPresented: $showHelpScreen) {
+            HelpScreenView()
+        }
+        .sheet(isPresented: $showTasbihScreen) {
+            TasbihView()
+        }
+        .sheet(isPresented: $showDonateScreen) {
+            DonateView()
+        }
+    }
+
+    private var availableVoiceGenders: [VoiceGender] {
+        let genders = Set(AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("ru") }
+            .map { $0.gender })
+        var result: [VoiceGender] = []
+        if genders.contains(.female) { result.append(.female) }
+        if genders.contains(.male) { result.append(.male) }
+        return result.isEmpty ? [.female, .male] : result
+    }
+
+    private func voiceGenderButton(_ gender: VoiceGender) -> some View {
+        let selected = voiceGender == gender.rawValue
+        let title = gender == .female
+            ? t("Женский", "Әйел", "Ayol")
+            : t("Мужской", "Ер", "Erkak")
+        return Button {
+            voiceGender = gender.rawValue
+            SettingsSync.shared.push(.voiceGender)
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.jarvisBackground : Color.white.opacity(0.8))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(selected ? Color.jarvisCyan : Color.jarvisPanel, in: Capsule())
+                .overlay(Capsule().stroke(Color.jarvisCyan.opacity(selected ? 0 : 0.2), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func talkLanguageButton(_ language: SpeechLanguage) -> some View {
+        let selected = speechLanguage == language.rawValue
+        return Button {
+            guard speechLanguage != language.rawValue else { return }
+            speechLanguage = language.rawValue
+            SettingsSync.shared.push(.speechLanguage)
+            NotificationBanner.register()
+            Task { @MainActor in
+                await PrayerTimesService.shared.refresh()
+                if model.listener.isListening {
+                    model.listener.stop()
+                    await model.listener.start()
+                }
+            }
+        } label: {
+            Text(language.title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.jarvisBackground : Color.white.opacity(0.8))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(selected ? Color.jarvisCyan : Color.jarvisPanel, in: Capsule())
+                .overlay(Capsule().stroke(Color.jarvisCyan.opacity(selected ? 0 : 0.2), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func widgetKindRow(_ kind: WidgetBridge.HomeWidgetKind) -> some View {
+        let selected = widgetKind == kind
+        return Button {
+            WidgetBridge.kind = kind
+            widgetKind = kind
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: widgetKindIcon(kind))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.jarvisCyan)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(widgetKindTitle(kind))
+                        .font(.subheadline.weight(selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? Color.jarvisCyan : Color.white.opacity(0.9))
+                    Text(widgetKindCaption(kind))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func widgetKindTitle(_ kind: WidgetBridge.HomeWidgetKind) -> String {
+        switch kind {
+        case .prayer: return t("Намаз и хадис", "Намаз және хадис", "Namoz va hadis")
+        case .iftar: return t("Ифтар и сухур", "Ифтар және сухур", "Iftor va sahur")
+        case .time: return t("Время намаза", "Намаз уақыты", "Namoz vaqti")
+        }
+    }
+
+    private func widgetKindCaption(_ kind: WidgetBridge.HomeWidgetKind) -> String {
+        switch kind {
+        case .prayer:
+            return t(
+                "Обратный отсчёт до ближайшего намаза и хадис дня",
+                "Ең жақын намазға дейінгі кері санақ және күннің хадисі",
+                "Eng yaqin namozgacha teskari sanoq va kunning hadisi"
+            )
+        case .iftar:
+            return t(
+                "Обратный отсчёт до Магриба и до Фаджра",
+                "Магриб және Фаджрға дейінгі кері санақ",
+                "Magrib va Fajrgacha teskari sanoq"
+            )
+        case .time:
+            return t(
+                "Ближайший намаз, его время и город",
+                "Ең жақын намаз, оның уақыты және қала",
+                "Eng yaqin namoz, uning vaqti va shahar"
+            )
+        }
+    }
+
+    private func widgetKindIcon(_ kind: WidgetBridge.HomeWidgetKind) -> String {
+        switch kind {
+        case .prayer: return "moon.fill"
+        case .iftar: return "hourglass"
+        case .time: return "clock"
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(1.5)
+                .foregroundStyle(Color.jarvisCyan.opacity(0.7))
+            VStack(alignment: .leading, spacing: 10, content: content)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.jarvisPanel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(Color.jarvisCyan.opacity(0.12), lineWidth: 1)
+                )
+        }
+    }
+
+    private func command(_ title: String, _ example: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+            Text(example)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func prayerTimeText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Lang.locale
+        formatter.timeZone = PrayerTimesService.shared.timeZone
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+}
+
+#Preview {
+    SettingsView(model: JarvisViewModel())
+}

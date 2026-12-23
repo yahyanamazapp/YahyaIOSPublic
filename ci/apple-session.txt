@@ -1,0 +1,2 @@
+# Fastlane refreshes this session on login (see ci/apple_login.py).
+# Do not commit a real Apple session cookie here.

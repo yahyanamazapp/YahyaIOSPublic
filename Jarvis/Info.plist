@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Адам</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>sms</string>
+		<string>mailto</string>
+		<string>maps</string>
+		<string>music</string>
+		<string>calshow</string>
+		<string>mobilenotes</string>
+		<string>photos-redirect</string>
+		<string>shortcuts</string>
+		<string>tg</string>
+		<string>whatsapp</string>
+		<string>youtube</string>
+		<string>instagram</string>
+		<string>snssdk1233</string>
+		<string>vk</string>
+		<string>yandexnavi</string>
+		<string>yandex-taxi</string>
+		<string>googlechrome</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Jarvis смотрит первое событие на сегодня, чтобы рассказать о нём в утреннем брифинге.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Jarvis смотрит первое событие на сегодня, чтобы рассказать о нём в утреннем брифинге.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Jarvis ищет контакт по имени, когда вы просите кому-то позвонить.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.organizationName.Jarvis</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>adam</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHomeKitUsageDescription</key>
+	<string>Адам включает и выключает свет и другие устройства, запускает сцены и показывает список устройств вашего дома.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Jarvis использует геолокацию, чтобы узнать погоду в вашем городе.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Jarvis слушает микрофон, чтобы услышать своё имя и ваши команды.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Jarvis добавляет напоминание, когда вы просите его запомнить что-то, и считает их в утреннем брифинге.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Jarvis распознаёт речь, чтобы понимать команды, которые вы говорите.</string>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+		<integer>2</integer>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+	</array>
+</dict>
+</plist>

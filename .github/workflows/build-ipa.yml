@@ -1,0 +1,71 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build full IPA (HomeKit, widget, App Group)
+        run: |
+          set -o pipefail
+          xcodebuild -project Jarvis.xcodeproj -scheme Jarvis -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/Adam.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 | tail -n 25
+          mkdir -p build/Payload
+          cp -R build/Adam.xcarchive/Products/Applications/Jarvis.app build/Payload/
+          cd build && zip -qry ../Adam-unsigned.ipa Payload
+
+      - name: Build IPA for free Apple ID (without HomeKit and widget)
+        run: |
+          set -o pipefail
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.homekit" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-services" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-container-identifiers" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.ubiquity-kvstore-identifier" Jarvis/Jarvis.entitlements || true
+          rm -rf build/AdamFree.xcarchive build/PayloadFree
+          xcodebuild -project Jarvis.xcodeproj -scheme Jarvis -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/AdamFree.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 | tail -n 25
+          mkdir -p build/PayloadFree/Payload
+          cp -R build/AdamFree.xcarchive/Products/Applications/Jarvis.app build/PayloadFree/Payload/
+          rm -rf build/PayloadFree/Payload/Jarvis.app/PlugIns
+          cd build/PayloadFree && zip -qry ../../Adam-free.ipa Payload
+
+      - name: Upload IPAs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adam-IPA
+          path: |
+            Adam-unsigned.ipa
+            Adam-free.ipa
+
+      - name: Publish IPA release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Adam IPA ${{ github.run_number }}
+          make_latest: true
+          overwrite_files: true
+          files: |
+            Adam-unsigned.ipa
+            Adam-free.ipa

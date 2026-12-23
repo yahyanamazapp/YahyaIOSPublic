@@ -1,0 +1,91 @@
+name: Apple Sign
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ci/trigger-sign.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_UDID: ${{ secrets.APPLE_UDID }}
+      APP_IDENTIFIER: com.organizationName.Jarvis
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build free IPA
+        run: |
+          set -o pipefail
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.homekit" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-services" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-container-identifiers" Jarvis/Jarvis.entitlements || true
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.ubiquity-kvstore-identifier" Jarvis/Jarvis.entitlements || true
+          rm -rf build/AdamFree.xcarchive build/PayloadFree
+          xcodebuild -project Jarvis.xcodeproj -scheme Jarvis -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/AdamFree.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 | tail -n 10
+          mkdir -p build/PayloadFree/Payload
+          cp -R build/AdamFree.xcarchive/Products/Applications/Jarvis.app build/PayloadFree/Payload/
+          rm -rf build/PayloadFree/Payload/Jarvis.app/PlugIns
+
+      - name: Register device and app
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export FASTLANE_USER="$APPLE_ID"
+          export FASTLANE_PASSWORD="$APPLE_PASSWORD"
+          python3 ci/fastlane_pty.py fastlane run register_device username:"$APPLE_ID" name:"iPhone" udid:"$APPLE_UDID"
+          python3 ci/fastlane_pty.py fastlane run produce username:"$APPLE_ID" app_identifier:"$APP_IDENTIFIER" app_name:"Adam" language:"ru" sku:"adam" skip_itc:true
+
+      - name: Create certificate and profile
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export FASTLANE_USER="$APPLE_ID"
+          export FASTLANE_PASSWORD="$APPLE_PASSWORD"
+          python3 ci/fastlane_pty.py fastlane run cert username:"$APPLE_ID" development:true
+          python3 ci/fastlane_pty.py fastlane run sigh username:"$APPLE_ID" app_identifier:"$APP_IDENTIFIER" development:true include_all_certificates:true output_path:"$PWD/build/sign" force:true
+
+      - name: Sign app
+        run: |
+          set -e
+          PROFILE=$(ls build/sign/*.mobileprovision | head -1)
+          echo "profile: $PROFILE"
+          security cms -D -i "$PROFILE" > build/sign/profile.plist
+          /usr/libexec/PlistBuddy -x -c "Print :Entitlements" build/sign/profile.plist > build/sign/entitlements.plist
+          IDENTITY=$(security find-identity -v -p codesigning | grep -Eo '"(Apple Development|iPhone Developer)[^"]*"' | head -1 | tr -d '"')
+          echo "identity: $IDENTITY"
+          APP=build/PayloadFree/Payload/Jarvis.app
+          cp "$PROFILE" "$APP/embedded.mobileprovision"
+          find "$APP" -name "*.framework" -print0 | while IFS= read -r -d '' fw; do
+            codesign -f -s "$IDENTITY" --entitlements build/sign/entitlements.plist --generate-entitlement-der "$fw"
+          done
+          codesign -f -s "$IDENTITY" --entitlements build/sign/entitlements.plist --generate-entitlement-der "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | head -20
+          cd build/PayloadFree && rm -f ../../Adam-signed.ipa && zip -qry ../../Adam-signed.ipa Payload
+
+      - name: Upload signed IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adam-signed
+          path: Adam-signed.ipa
