@@ -1,0 +1,221 @@
+//
+//  DuaScreenView.swift
+//  Jarvis
+//
+//  Экран «Дуа»: дуа из Корана и сунны с поиском, избранным и отправкой.
+//
+
+import SwiftUI
+
+struct DuaScreenView: View {
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var isTyping = false
+    @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
+
+    private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
+        Lang.tr(lang, ru, kk, uz)
+    }
+
+    private func normalized(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: "ё", with: "е")
+    }
+
+    private var visibleDuas: [Dua] {
+        let list = DuaStore.load()
+        let words = normalized(query)
+            .split(whereSeparator: { $0.isWhitespace })
+            .map(String.init)
+        guard !words.isEmpty else { return list }
+        return list.filter { dua in
+            let haystack = normalized("\(dua.arabic) \(dua.translation) \(dua.source)")
+            return words.allSatisfy { haystack.contains($0) }
+        }
+    }
+
+    private var emptyText: String {
+        if DuaStore.load().isEmpty {
+            return t("Дуа пока не загружены.", "Дұғалар әзірге жүктелмеген.", "Duolar hozircha yuklanmagan.")
+        }
+        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+            return t(
+                "Ничего не найдено. Попробуйте другие слова.",
+                "Ештеңе табылмады. Басқа сөздермен көріңіз.",
+                "Hech narsa topilmadi. Boshqa soʻzlar bilan urinib koʻring."
+            )
+        }
+        return t("Дуа пока нет.", "Дұғалар әзірге жоқ.", "Hozircha duolar yoʻq.")
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                IslamicBackground()
+
+                VStack(spacing: 0) {
+                    searchField
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 14) {
+                            let list = visibleDuas
+                            if list.isEmpty {
+                                Text(emptyText)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, 36)
+                                    .padding(.horizontal, 24)
+                            } else {
+                                ForEach(list) { dua in
+                                    duaCard(dua)
+                                }
+                            }
+                        }
+                        .padding(20)
+                    }
+                    .scrollIndicators(.hidden)
+
+                    if isTyping {
+                        RussianKeyboardView(text: $query, onSubmit: {
+                            withAnimation(.easeInOut(duration: 0.2)) { isTyping = false }
+                        })
+                    }
+                }
+            }
+            .navigationTitle(t("Дуа", "Дұға", "Duo"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(t("Готово", "Дайын", "Tayyor")) { dismiss() }
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Search
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isTyping.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(Color.jarvisCyan.opacity(0.75))
+                    Text(query.isEmpty
+                        ? t("Поиск по дуа…", "Дұғалардан іздеу…", "Duolardan qidirish…")
+                        : query)
+                        .font(.body)
+                        .foregroundStyle(query.isEmpty ? Color.white.opacity(0.4) : .white)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: isTyping ? "keyboard.chevron.compact.down" : "keyboard")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Color.jarvisCyan.opacity(0.75))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(Color.jarvisPanel, in: Capsule())
+                .overlay(Capsule().stroke(Color.jarvisCyan.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isTyping
+                ? t("Скрыть клавиатуру", "Пернетақтаны жасыру", "Klaviaturani yashirish")
+                : t("Показать клавиатуру", "Пернетақтаны көрсету", "Klaviaturani koʻrsatish"))
+
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.white.opacity(0.4))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("Очистить поиск", "Іздеуді тазарту", "Qidiruvni tozalash"))
+            }
+        }
+    }
+
+    // MARK: - Dua card
+
+    private func duaCard(_ dua: Dua) -> some View {
+        let liked = DuaFavoritesStore.shared.isFavorite(dua.id)
+        let shareText = "\(dua.arabic)\n\n\(dua.translation)\n\n\(dua.source)"
+
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(dua.arabic)
+                .font(.title3)
+                .foregroundStyle(.white.opacity(0.95))
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .fixedSize(horizontal: false, vertical: true)
+
+            OrnamentDivider()
+                .frame(maxWidth: .infinity)
+
+            Text(dua.translation)
+                .font(.body)
+                .foregroundStyle(.white.opacity(0.88))
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(alignment: .center, spacing: 10) {
+                Text(dua.source)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button {
+                    DuaFavoritesStore.shared.toggle(dua.id)
+                } label: {
+                    Image(systemName: liked ? "heart.fill" : "heart")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(liked ? Color.jarvisCyan : Color.jarvisCyan.opacity(0.6))
+                        .frame(width: 34, height: 34)
+                        .background(Color.jarvisCyan.opacity(liked ? 0.18 : 0.08), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(liked
+                    ? t("Убрать из избранного", "Таңдаулылардан алып тастау", "Tanlanganlardan olib tashlash")
+                    : t("В избранное", "Таңдаулыларға", "Tanlanganlarga"))
+            }
+
+            HStack(alignment: .center, spacing: 8) {
+                Spacer(minLength: 6)
+
+                ShareLink(item: shareText) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(t("Поделиться", "Бөлісу", "Ulashish"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.jarvisCyan)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.jarvisPanel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.jarvisCyan.opacity(liked ? 0.4 : 0.12), lineWidth: 1)
+        )
+    }
+}
+
+#Preview {
+    DuaScreenView()
+}

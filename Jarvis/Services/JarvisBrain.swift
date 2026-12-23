@@ -34,6 +34,8 @@ struct JarvisReply {
     var showHelpScreen: Bool?
     /// Set when the tasbih screen should open.
     var showTasbihScreen: Bool?
+    /// Set when the dua screen should open.
+    var showDuasScreen: Bool?
     /// Set when a contact should be chosen and a message with this text sent.
     var shareScheduleBody: String?
 }
@@ -92,6 +94,7 @@ final class JarvisBrain {
         if let reply = await prayerTimeReply(text) { return reply }
         if let reply = prayerScreenReply(text) { return reply }
         if let reply = tasbihScreenReply(text) { return reply }
+        if let reply = duasScreenReply(text) { return reply }
         if let reply = await homeReply(text) { return reply }
         if let reply = await openApp(text) { return reply }
         if let reply = await openShortcut(text) { return reply }
@@ -321,6 +324,11 @@ final class JarvisBrain {
                 return JarvisReply(text: "Opening tasbih.", showTasbihScreen: true)
             }
         }
+        if text.contains("dua") {
+            if text.contains("open") || text.contains("show") || text.contains("screen") || text.hasPrefix("dua") {
+                return JarvisReply(text: "Opening dua.", showDuasScreen: true)
+            }
+        }
 
         // Погода
         if text.contains("weather") || text.contains("forecast") {
@@ -507,6 +515,23 @@ final class JarvisBrain {
             return "Free-form questions need an AI key. Say «what can you do» to see the built-in commands."
         }
         return text
+    }
+
+    // MARK: - Dua screen
+
+    private func duasScreenReply(_ text: String) -> JarvisReply? {
+        let words = text.split(separator: " ").map(String.init)
+        let mentions = words.contains("дуа") || words.contains("дұға")
+            || words.contains("dua") || words.contains("duas") || words.contains("duo")
+        guard mentions else { return nil }
+        let asks = text.contains("откр") || text.contains("покаж") || text.contains("экран")
+            || text.hasPrefix("дуа") || text.hasPrefix("дұға")
+            || text.hasPrefix("dua") || text.hasPrefix("duo")
+        guard asks else { return nil }
+        return JarvisReply(
+            text: Lang.tr("Открываю дуа.", "Дұғаны ашамын.", "Duolarni ochaman."),
+            showDuasScreen: true
+        )
     }
 
     // MARK: - Tasbih screen

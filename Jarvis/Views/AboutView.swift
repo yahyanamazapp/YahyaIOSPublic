@@ -28,6 +28,7 @@ struct AboutView: View {
             t("Время намаза и обратный отсчёт", "Намаз уақыты және кері санақ", "Namoz vaqti va teskari sanoq"),
             t("Хадисы, избранное и отправка", "Хадистер, таңдаулылар және жіберу", "Hadislar, tanlanganlar va yuborish"),
             t("Тасбих", "Тасбих", "Tasbih"),
+            t("Дуа из Корана и сунны", "Құран және сүннет дұғалары", "Qurʼon va sunnat duolari"),
             t("Погода и прогноз", "Ауа райы және болжам", "Ob-havo va prognoz"),
             t("Голосовые команды и ИИ-ответы", "Дауыстық командалар және ЖИ жауаптары", "Ovozli buyruqlar va AI javoblari"),
             t("Умный дом", "Ақылды үй", "Aqlli uy"),
@@ -38,6 +39,7 @@ struct AboutView: View {
 
     private var changes: [String] {
         [
+            t("Экран «Дуа»", "«Дұға» экраны", "«Duo» ekrani"),
             t("Раздел «Спонсоры» на экране «Поддержать»", "«Қолдау» экранындағы «Демеушілер» бөлімі", "«Qoʻllab-quvvatlash» ekranida «Homiylar» boʻlimi"),
             t("Напоминание о пятничной молитве", "Жұма намазын еске салу", "Juma namozini eslatish"),
             t("Ссылки Instagram и WhatsApp", "Instagram және WhatsApp сілтемелері", "Instagram va WhatsApp havolalari"),

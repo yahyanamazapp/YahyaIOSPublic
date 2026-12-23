@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var showFavoritesScreen = false
     @State private var showHelpScreen = false
     @State private var showTasbihScreen = false
+    @State private var showDuasScreen = false
     @State private var showDonateScreen = false
     @State private var showNotificationsScreen = false
     @State private var showAboutScreen = false
@@ -408,6 +409,26 @@ struct SettingsView: View {
                             .padding(.top, 2)
                         }
                         .buttonStyle(.plain)
+
+                        Button {
+                            showDuasScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "book.pages")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                Text(t("Дуа", "Дұға", "Duo"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     section(t("Поддержать", "Колдоо", "Qoʻllab-quvvatlash")) {
@@ -518,6 +539,7 @@ struct SettingsView: View {
                         command(t("Хадис дня", "Күннің хадисі", "Kunning hadisi"), "«Адам, хадис» — покажу хадис дня из «Сахих аль-Бухари» с кнопкой «Поделиться»")
                         command(t("Хадисы", "Хадистер", "Hadislar"), "«открой хадисы» — список всех хадисов с поиском и избранным")
                         command(t("Избранное", "Таңдаулылар", "Tanlanganlar"), "«прочитай избранное» — Адам прочитает избранный хадис вслух, повтор — следующий; «открой избранное» — экран избранных хадисов")
+                        command(t("Дуа", "Дұға", "Duo"), "«открой дуа» — список дуа из Корана и сунны с поиском и избранным")
                         command(t("Телефон", "Телефон", "Telefon"), "«который час», «заряд батареи», «что ты умеешь»")
                         command(t("Повтори", "Қайтала", "Takrorla"), "«Адам, повтори» — ещё раз озвучит и покажет последний ответ")
                     }
@@ -580,6 +602,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showTasbihScreen) {
             TasbihView()
+        }
+        .sheet(isPresented: $showDuasScreen) {
+            DuaScreenView()
         }
         .sheet(isPresented: $showDonateScreen) {
             DonateView()

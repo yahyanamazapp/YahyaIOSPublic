@@ -62,6 +62,7 @@ final class JarvisViewModel {
     var showFavoritesScreen = false
     var showHelpScreen = false
     var showTasbihScreen = false
+    var showDuasScreen = false
     /// Когда нужно выбрать контакт и открыть сообщение с расписанием намаза.
     var scheduleShare: JarvisMessage.ScheduleShareRequest?
     var voiceReplies: Bool {
@@ -265,6 +266,9 @@ final class JarvisViewModel {
             }
             if reply.showTasbihScreen == true {
                 self.showTasbihScreen = true
+            }
+            if reply.showDuasScreen == true {
+                self.showDuasScreen = true
             }
             if let body = reply.shareScheduleBody {
                 self.scheduleShare = JarvisMessage.ScheduleShareRequest(body: body)

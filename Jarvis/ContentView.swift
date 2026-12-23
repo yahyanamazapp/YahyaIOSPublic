@@ -97,6 +97,12 @@ struct ContentView: View {
         )) {
             TasbihView()
         }
+        .sheet(isPresented: Binding(
+            get: { model.showDuasScreen },
+            set: { model.showDuasScreen = $0 }
+        )) {
+            DuaScreenView()
+        }
         .sheet(item: Binding(
             get: { model.scheduleShare },
             set: { model.scheduleShare = $0 }
