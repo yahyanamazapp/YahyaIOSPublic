@@ -155,6 +155,33 @@ struct NotificationsScreenView: View {
 
                 Divider().overlay(Color.jarvisCyan.opacity(0.08))
 
+                Toggle(isOn: Binding(
+                    get: { service.fridayRemindersEnabled },
+                    set: { newValue in
+                        service.fridayRemindersEnabled = newValue
+                        reschedule()
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t(
+                            "Напоминать о пятничной молитве",
+                            "Жұма намазын еске салу",
+                            "Juma namozini eslatish"
+                        ))
+                            .foregroundStyle(.white)
+                        Text(t(
+                            "В четверг вечером и в пятницу утром придёт отдельное напоминание о Джуме с временем и городом.",
+                            "Бейсенбі кешке және жұма таңертең Джума туралы уақыты мен қаласы көрсетілген бөлек хабарлама келеді.",
+                            "Payshanba kechqurun va juma kuni ertalab Juma haqida vaqti va shahri koʻrsatilgan alohida bildirishnoma keladi."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(Color.jarvisCyan)
+
+                Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
                 Button {
                     showCityPicker = true
                 } label: {

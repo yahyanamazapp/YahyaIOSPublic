@@ -173,10 +173,12 @@ final class PrayerTimesService {
     private static let prayerEnabledKey = "AdamPrayerNotificationsEnabled"
     private static let fastingRemindersKey = "AdamFastingRemindersEnabled"
     private static let advanceRemindersKey = "AdamAdvancePrayerRemindersEnabled"
+    private static let fridayRemindersKey = "AdamFridayPrayerRemindersEnabled"
     private static let prayerIDPrefix = "prayer-"
     private static let hadithIDPrefix = "hadith-"
     private static let fastingIDPrefix = "fasting-"
     private static let advanceIDPrefix = "advance-"
+    private static let fridayIDPrefix = "friday-"
 
     /// Выбранный город; по умолчанию Назрань.
     private(set) var city: PrayerCity
@@ -196,6 +198,11 @@ final class PrayerTimesService {
     /// Напоминать ли заранее о каждом намазе (за 10 минут).
     var advanceRemindersEnabled: Bool {
         didSet { UserDefaults.standard.set(advanceRemindersEnabled, forKey: Self.advanceRemindersKey) }
+    }
+
+    /// Напоминать ли о пятничной молитве (в четверг вечером и в пятницу утром).
+    var fridayRemindersEnabled: Bool {
+        didSet { UserDefaults.standard.set(fridayRemindersEnabled, forKey: Self.fridayRemindersKey) }
     }
 
     /// Время уведомлений с хадисами; по умолчанию три слота.
@@ -240,6 +247,12 @@ final class PrayerTimesService {
             advanceRemindersEnabled = true
         } else {
             advanceRemindersEnabled = UserDefaults.standard.bool(forKey: Self.advanceRemindersKey)
+        }
+
+        if UserDefaults.standard.object(forKey: Self.fridayRemindersKey) == nil {
+            fridayRemindersEnabled = true
+        } else {
+            fridayRemindersEnabled = UserDefaults.standard.bool(forKey: Self.fridayRemindersKey)
         }
 
         if let data = UserDefaults.standard.data(forKey: Self.hadithSlotsKey),
@@ -448,7 +461,7 @@ final class PrayerTimesService {
 
         let pending = await center.pendingNotificationRequests()
         let stale = pending.map(\.identifier).filter {
-            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix)
+            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix) || $0.hasPrefix(Self.fridayIDPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
 
@@ -561,12 +574,80 @@ final class PrayerTimesService {
             }
         }
 
+        // Напоминания о пятничной молитве: в четверг вечером и в пятницу утром.
+        var fridayReminders = 0
+        if fridayRemindersEnabled {
+            let fridayHorizon = calendar.date(byAdding: .day, value: 8, to: now) ?? horizon
+            for prayer in prayers where prayer.key == "Dhuhr" && prayer.date <= fridayHorizon {
+                let weekday = calendar.component(.weekday, from: prayer.date)
+                guard weekday == 6 else { continue } // пятница
+
+                let time = Self.clockText(prayer.date, timeZone: timeZone)
+
+                // Четверг вечером — накануне.
+                if let thursday = calendar.date(byAdding: .day, value: -1, to: prayer.date) {
+                    var components = calendar.dateComponents([.year, .month, .day], from: thursday)
+                    components.hour = 19
+                    components.minute = 0
+                    components.second = 0
+                    components.timeZone = timeZone
+                    if let date = calendar.date(from: components), date > now {
+                        let content = UNMutableNotificationContent()
+                        content.title = Talk.say(
+                            "Завтра пятничная молитва",
+                            "Jumu'ah tomorrow"
+                        )
+                        content.body = Talk.say(
+                            "Джума в \(time) — \(city.name).",
+                            "Jumu'ah at \(time) — \(city.name)."
+                        )
+                        content.sound = .default
+                        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                        let request = UNNotificationRequest(
+                            identifier: "\(Self.fridayIDPrefix)thu-\(Int(prayer.date.timeIntervalSince1970))",
+                            content: content,
+                            trigger: trigger
+                        )
+                        try? await center.add(request)
+                        fridayReminders += 1
+                    }
+                }
+
+                // Пятница утром.
+                var components = calendar.dateComponents([.year, .month, .day], from: prayer.date)
+                components.hour = 8
+                components.minute = 0
+                components.second = 0
+                components.timeZone = timeZone
+                if let date = calendar.date(from: components), date > now {
+                    let content = UNMutableNotificationContent()
+                    content.title = Talk.say(
+                        "Сегодня пятничная молитва",
+                        "Jumu'ah today"
+                    )
+                    content.body = Talk.say(
+                        "Джума в \(time) — \(city.name).",
+                        "Jumu'ah at \(time) — \(city.name)."
+                    )
+                    content.sound = .default
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                    let request = UNNotificationRequest(
+                        identifier: "\(Self.fridayIDPrefix)fri-\(Int(prayer.date.timeIntervalSince1970))",
+                        content: content,
+                        trigger: trigger
+                    )
+                    try? await center.add(request)
+                    fridayReminders += 1
+                }
+            }
+        }
+
         // Hadiths a few times a day, different ones on each run.
         guard !hadiths.isEmpty, !hadithSlots.isEmpty else { return }
 
         // iOS хранит не больше 64 уведомлений приложения — оставляем место
         // для хадисов и подстраиваем число дней под количество слотов.
-        let budget = max(0, 58 - prayerNotifications - fastingReminders - advanceReminders)
+        let budget = max(0, 58 - prayerNotifications - fastingReminders - advanceReminders - fridayReminders)
         let hadithDays = min(Self.hadithDays, max(0, budget / hadithSlots.count))
         guard hadithDays > 0 else { return }
 
