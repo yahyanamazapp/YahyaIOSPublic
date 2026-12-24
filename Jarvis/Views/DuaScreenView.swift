@@ -159,7 +159,7 @@ struct DuaScreenView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(dua.arabic)
-                .font(.title3)
+                .font(.system(size: 24))
                 .foregroundStyle(.white.opacity(0.95))
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -172,7 +172,7 @@ struct DuaScreenView: View {
                         .tracking(1.5)
                         .foregroundStyle(Color.jarvisCyan.opacity(0.75))
                     Text(transcription)
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundStyle(.white.opacity(0.88))
                         .fixedSize(horizontal: false, vertical: true)
                 }

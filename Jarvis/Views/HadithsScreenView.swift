@@ -207,7 +207,7 @@ struct HadithsScreenView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(hadith)
-                .font(.body)
+                .font(.system(size: 19))
                 .foregroundStyle(.white.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -218,7 +218,7 @@ struct HadithsScreenView: View {
                         .tracking(1.5)
                         .foregroundStyle(Color.jarvisCyan.opacity(0.75))
                     Text(extra.arabic)
-                        .font(.system(size: 19))
+                        .font(.system(size: 24))
                         .foregroundStyle(.white.opacity(0.95))
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -229,7 +229,7 @@ struct HadithsScreenView: View {
                         .tracking(1.5)
                         .foregroundStyle(Color.jarvisCyan.opacity(0.75))
                     Text(extra.transcription)
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundStyle(.white.opacity(0.88))
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -20,10 +20,10 @@ enum StoryShare {
     }
 
     private static let storySize = CGSize(width: 1080, height: 1920)
-    private static let contentLeft: CGFloat = 102
-    private static let contentWidth: CGFloat = 876
-    private static let contentTop: CGFloat = 702
-    private static let contentHeight: CGFloat = 896
+    private static let contentLeft: CGFloat = 92
+    private static let contentWidth: CGFloat = 896
+    private static let contentTop: CGFloat = 522
+    private static let contentHeight: CGFloat = 1106
 
     private static let gold = UIColor(red: 233 / 255, green: 195 / 255, blue: 117 / 255, alpha: 1)
     private static let panelColor = UIColor(red: 13 / 255, green: 37 / 255, blue: 27 / 255, alpha: 1)
@@ -101,7 +101,7 @@ enum StoryShare {
         gold.withAlphaComponent(0.28).setStroke()
         border.stroke()
 
-        let panelRect = CGRect(x: 48, y: 650, width: storySize.width - 96, height: 1000)
+        let panelRect = CGRect(x: 48, y: 470, width: storySize.width - 96, height: 1210)
         let panel = UIBezierPath(roundedRect: panelRect, cornerRadius: 48)
         panelColor.setFill()
         panel.fill()
@@ -160,39 +160,39 @@ enum StoryShare {
     }
 
     private static func drawHeader() {
-        motifImage().draw(in: CGRect(x: 370, y: 152, width: 300, height: 220))
+        motifImage().draw(in: CGRect(x: 409, y: 109, width: 210, height: 154))
 
-        let titleBase = UIFont.systemFont(ofSize: 104, weight: .bold)
+        let titleBase = UIFont.systemFont(ofSize: 86, weight: .bold)
         let titleDescriptor = titleBase.fontDescriptor.withDesign(.serif) ?? titleBase.fontDescriptor
-        let titleFont = UIFont(descriptor: titleDescriptor, size: 104)
-        drawCentered("АДАМ", y: 376, font: titleFont, color: gold, kern: 16, height: 130)
+        let titleFont = UIFont(descriptor: titleDescriptor, size: 86)
+        drawCentered("АДАМ", y: 254, font: titleFont, color: gold, kern: 13, height: 112)
 
         drawCentered(
             "МУСУЛЬМАНСКИЙ ПОМОЩНИК",
-            y: 504,
-            font: .systemFont(ofSize: 30, weight: .semibold),
+            y: 350,
+            font: .systemFont(ofSize: 25, weight: .semibold),
             color: UIColor(red: 214 / 255, green: 210 / 255, blue: 200 / 255, alpha: 1),
-            kern: 3,
-            height: 44
+            kern: 2.5,
+            height: 38
         )
         drawCentered(
             "намаз · хадисы · дуа · тасбих",
-            y: 558,
-            font: .systemFont(ofSize: 26, weight: .regular),
+            y: 392,
+            font: .systemFont(ofSize: 22, weight: .regular),
             color: gold,
-            kern: 1.5,
-            height: 40
+            kern: 1.2,
+            height: 34
         )
     }
 
     private static func drawFooter() {
         drawCentered(
             "@adam.namaz",
-            y: 1702,
-            font: .systemFont(ofSize: 30, weight: .semibold),
+            y: 1704,
+            font: .systemFont(ofSize: 28, weight: .semibold),
             color: gold,
-            kern: 1.8,
-            height: 44
+            kern: 1.7,
+            height: 42
         )
     }
 
