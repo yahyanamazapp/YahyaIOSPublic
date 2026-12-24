@@ -49,7 +49,7 @@ enum StoryShare {
             arabic: extra?.arabic,
             transcription: extra?.transcription,
             body: hadith,
-            source: "Сахих аль-Бухари"
+            source: hadithSource(hadith)
         )
     }
 

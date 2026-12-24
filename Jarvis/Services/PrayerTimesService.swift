@@ -639,6 +639,33 @@ final class PrayerTimesService {
                     try? await center.add(request)
                     fridayReminders += 1
                 }
+
+                // Пятница утром — хадис о салавате и салаваты.
+                var salawatComponents = calendar.dateComponents([.year, .month, .day], from: prayer.date)
+                salawatComponents.hour = 9
+                salawatComponents.minute = 0
+                salawatComponents.second = 0
+                salawatComponents.timeZone = timeZone
+                if let date = calendar.date(from: salawatComponents), date > now {
+                    let content = UNMutableNotificationContent()
+                    content.title = Talk.say(
+                        "Пятница — салават Пророку",
+                        "Friday — salawat upon the Prophet"
+                    )
+                    content.body = Talk.say(
+                        "«Поистине, один из лучших ваших дней — это пятница… так увеличьте же салаваты на меня в этот день, ибо ваши салаваты доходят до меня» (Абу Дауд, 1047; Ибн Маджа, 1085).\n\nСалават: «Аллахумма салли 'аля Мухаммад ва 'аля али Мухаммад» — «О Аллах! Благослови Мухаммада и род Мухаммада».",
+                        "«Indeed, one of the best of your days is Friday… so increase salawat upon me on this day, for your salawat reach me» (Abu Dawud 1047; Ibn Majah 1085).\n\nSalawat: «Allahumma salli 'ala Muhammad wa 'ala ali Muhammad»."
+                    )
+                    content.sound = .default
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: salawatComponents, repeats: false)
+                    let request = UNNotificationRequest(
+                        identifier: "\(Self.fridayIDPrefix)salawat-\(Int(prayer.date.timeIntervalSince1970))",
+                        content: content,
+                        trigger: trigger
+                    )
+                    try? await center.add(request)
+                    fridayReminders += 1
+                }
             }
         }
 

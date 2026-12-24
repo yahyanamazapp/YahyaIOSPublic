@@ -176,7 +176,10 @@ struct PrayerScreenView: View {
                     .foregroundStyle(.white.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
                     .lineLimit(3)
-                Text("Сахих аль-Бухари")
+                if let extra = HadithExtraStore.extra(for: hadith) {
+                    HadithExtraView(extra: extra)
+                }
+                Text(hadithSource(hadith))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {

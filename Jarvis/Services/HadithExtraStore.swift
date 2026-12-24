@@ -14,6 +14,13 @@ struct HadithExtra: Codable, Hashable {
     let transcription: String
 }
 
+func hadithSource(_ hadith: String) -> String {
+    if hadith.contains("один из лучших ваших дней — это пятница") {
+        return "Сунан Абу Дауда, 1047 · Сунан Ибн Маджи, 1085"
+    }
+    return "Сахих аль-Бухари"
+}
+
 @MainActor
 enum HadithExtraStore {
 

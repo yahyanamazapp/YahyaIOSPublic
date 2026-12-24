@@ -37,7 +37,7 @@ struct FavoritesScreenView: View {
         guard !words.isEmpty else { return list }
         return list.filter { hadith in
             let text = hadith.lowercased().replacingOccurrences(of: "ё", with: "е")
-            let source = "Сахих аль-Бухари".lowercased().replacingOccurrences(of: "ё", with: "е")
+            let source = (hadithSource(hadith) + " Сахих аль-Бухари").lowercased().replacingOccurrences(of: "ё", with: "е")
             let haystack = text + " " + source
             return words.allSatisfy { haystack.contains($0) }
         }
@@ -162,8 +162,12 @@ struct FavoritesScreenView: View {
                 .foregroundStyle(.white.opacity(0.95))
                 .fixedSize(horizontal: false, vertical: true)
 
+            if let extra = HadithExtraStore.extra(for: hadith) {
+                HadithExtraView(extra: extra)
+            }
+
             HStack(alignment: .center, spacing: 10) {
-                Text("Сахих аль-Бухари")
+                Text(hadithSource(hadith))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
@@ -177,7 +181,7 @@ struct FavoritesScreenView: View {
 
                 HadithSendButton(hadith: hadith)
 
-                ShareLink(item: "«\(hadith)» — Сахих аль-Бухари") {
+                ShareLink(item: "«\(hadith)» — \(hadithSource(hadith))") {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 12, weight: .semibold))

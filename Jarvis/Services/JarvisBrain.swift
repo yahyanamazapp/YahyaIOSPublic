@@ -596,7 +596,7 @@ final class JarvisBrain {
 
         return JarvisReply(
             text: Lang.tr("Избранный хадис", "Таңдаулы хадис", "Tanlangan hadis"),
-            spoken: "Хадис из «Сахих аль-Бухари»: \(hadith)",
+            spoken: "Хадис из «\(hadithSource(hadith))»: \(hadith)",
             hadithText: hadith
         )
     }
@@ -623,7 +623,7 @@ final class JarvisBrain {
         }
         return JarvisReply(
             text: Lang.tr("Хадис дня", "Күннің хадисі", "Kunning hadisi"),
-            spoken: "Хадис из «Сахих аль-Бухари»: \(hadith)",
+            spoken: "Хадис из «\(hadithSource(hadith))»: \(hadith)",
             hadithText: hadith
         )
     }

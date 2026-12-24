@@ -49,7 +49,7 @@ struct HadithSendButton: View {
         picked = nil
         let draft = MessageDraft(
             recipients: [contact.phone],
-            body: "«\(hadith)» — Сахих аль-Бухари"
+            body: "«\(hadith)» — \(hadithSource(hadith))"
         )
         // Ждём, пока закроется выбор контакта, и открываем окно нового сообщения.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {

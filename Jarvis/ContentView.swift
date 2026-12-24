@@ -383,8 +383,12 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .lineLimit(3)
 
+            if let extra = HadithExtraStore.extra(for: hadith) {
+                HadithExtraView(extra: extra)
+            }
+
             HStack(alignment: .center, spacing: 8) {
-                Text("Сахих аль-Бухари")
+                Text(hadithSource(hadith))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -394,7 +398,7 @@ struct ContentView: View {
 
                 HadithSendButton(hadith: hadith)
 
-                ShareLink(item: "«\(hadith)» — Сахих аль-Бухари") {
+                ShareLink(item: "«\(hadith)» — \(hadithSource(hadith))") {
                     HStack(spacing: 5) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 10, weight: .semibold))
