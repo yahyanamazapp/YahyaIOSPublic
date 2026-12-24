@@ -10,6 +10,33 @@ import Foundation
 enum MosqueStore {
 
     private static let prefix = "custom_mosques_"
+    private static let remoteKey = "mosques_remote_json"
+    private static let remoteURL = URL(
+        string: "https://raw.githubusercontent.com/z55v7rw2gf-debug/AdamAndroidAPK/main/mosques.json"
+    )!
+
+    static func refreshRemote() async {
+        guard let (data, _) = try? await URLSession.shared.data(from: remoteURL),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        _ = root
+        UserDefaults.standard.set(data, forKey: remoteKey)
+    }
+
+    static func builtIn(for cityId: String) -> [CentralMosqueInfo] {
+        var result = QiblaInfo.mosques(for: cityId)
+        if let data = UserDefaults.standard.data(forKey: remoteKey),
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let raw = root[cityId] as? [[String: Any]] {
+            for item in raw {
+                guard let name = item["name"] as? String, !name.isEmpty else { continue }
+                let address = item["address"] as? String ?? ""
+                if !result.contains(where: { $0.name == name && $0.address == address }) {
+                    result.append(CentralMosqueInfo(name: name, address: address))
+                }
+            }
+        }
+        return result
+    }
 
     static func custom(for cityId: String) -> [CentralMosqueInfo] {
         guard let data = UserDefaults.standard.data(forKey: prefix + cityId),
@@ -33,7 +60,7 @@ enum MosqueStore {
     }
 
     static func all(for cityId: String) -> [CentralMosqueInfo] {
-        QiblaInfo.mosques(for: cityId) + custom(for: cityId)
+        builtIn(for: cityId) + custom(for: cityId)
     }
 
     static func exportAll() -> [String: [[String: String]]] {

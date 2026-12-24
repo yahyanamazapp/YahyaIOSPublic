@@ -182,14 +182,19 @@ struct QiblaScreenView: View {
     @State private var selectedMosqueIndex = 0
     @State private var showMosquePicker = false
     @State private var customMosques: [CentralMosqueInfo] = []
+    @State private var cachedBuiltIn: [CentralMosqueInfo] = []
     @State private var showAddMosque = false
     @State private var newMosqueName = ""
     @State private var newMosqueAddress = ""
 
     let city: PrayerCity
 
+    private var builtInList: [CentralMosqueInfo] {
+        cachedBuiltIn.isEmpty ? QiblaInfo.mosques(for: city.id) : cachedBuiltIn
+    }
+
     private var mosques: [CentralMosqueInfo] {
-        QiblaInfo.mosques(for: city.id) + customMosques
+        builtInList + customMosques
     }
 
     private var safeMosqueIndex: Int {
@@ -345,6 +350,7 @@ struct QiblaScreenView: View {
             }
             .onAppear {
                 headingManager.start()
+                cachedBuiltIn = MosqueStore.builtIn(for: city.id)
                 customMosques = MosqueStore.custom(for: city.id)
                 if !mosques.isEmpty {
                     let saved = UserDefaults.standard.integer(forKey: "qiblaMosque_\(city.id)")
@@ -357,12 +363,16 @@ struct QiblaScreenView: View {
         .sheet(isPresented: $showMosquePicker) {
             mosquePicker
         }
+        .task {
+            await MosqueStore.refreshRemote()
+            cachedBuiltIn = MosqueStore.builtIn(for: city.id)
+        }
     }
 
     private var mosquePicker: some View {
         NavigationStack {
             List {
-                let builtInCount = QiblaInfo.mosques(for: city.id).count
+                let builtInCount = builtInList.count
                 ForEach(Array(mosques.enumerated()), id: \.offset) { index, item in
                     Button {
                         selectedMosqueIndex = index
