@@ -198,6 +198,22 @@ struct HadithsScreenView: View {
         .buttonStyle(.plain)
     }
 
+    private func speak(_ hadith: String, extra: HadithExtra?) {
+        ContentSpeech.shared.stop()
+        var parts = [hadith]
+        if let transcription = extra?.transcription, !transcription.isEmpty {
+            parts.append(transcription)
+        }
+        let text = parts.joined(separator: ". ")
+        let note = extra?.note ?? ""
+        let started = ContentSpeech.shared.playAyah(source: note) {
+            ContentSpeech.shared.speak(text)
+        }
+        if !started {
+            ContentSpeech.shared.speak(text)
+        }
+    }
+
     // MARK: - Hadith card
 
     private func hadithCard(_ hadith: String) -> some View {
@@ -227,6 +243,22 @@ struct HadithsScreenView: View {
 
             HStack(alignment: .center, spacing: 8) {
                 Spacer(minLength: 6)
+
+                Button {
+                    speak(hadith, extra: extra)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(t("Слушать", "Тыңдау", "Tinglash"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.jarvisCyan)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
 
                 HadithSendButton(hadith: hadith)
 

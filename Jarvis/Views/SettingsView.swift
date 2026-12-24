@@ -587,6 +587,35 @@ struct SettingsView: View {
                             .padding(.top, 2)
                         }
                         .buttonStyle(.plain)
+
+                        Button {
+                            BezlikieSupport.open()
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "checkmark.shield.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color(red: 0.17, green: 0.84, blue: 0.34))
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Помощь Безликим", "Безликимге көмөк", "Bezlikiyga yordam"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t(
+                                        "Пожертвование на обновление приложения «Безликие»",
+                                        "«Безликие» колдонмосун жаңылоого кайрымдуулук",
+                                        "«Bezlikie» ilovasini yangilashga ehson"
+                                    ))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {

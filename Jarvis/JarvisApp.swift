@@ -50,6 +50,9 @@ struct JarvisApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .task {
+                    await CityLocator.shared.autoSelectIfNeeded()
+                }
         }
     }
 }

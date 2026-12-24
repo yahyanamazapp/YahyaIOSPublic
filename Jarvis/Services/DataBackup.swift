@@ -85,6 +85,7 @@ enum DataBackup {
             mosques[backupMosquesPrefix + cityId] = index
         }
         root["mosques"] = mosques
+        root["custom_mosques"] = MosqueStore.exportAll()
 
         return try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
     }
@@ -135,6 +136,10 @@ enum DataBackup {
                 guard !cityId.isEmpty else { continue }
                 defaults.set(max(0, index.intValue), forKey: mosquesKeyPrefix + cityId)
             }
+        }
+
+        if let customMosques = root["custom_mosques"] as? [String: Any] {
+            MosqueStore.importAll(customMosques)
         }
 
         // Применяем восстановленные настройки в работающем приложении.

@@ -12,6 +12,9 @@ struct CityPickerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var isTyping = false
+    @State private var autoCity = UserDefaults.standard.bool(forKey: CityLocator.autoCityKey)
+    @State private var locating = false
+    @State private var locationStatus: String?
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
@@ -28,6 +31,10 @@ struct CityPickerView: View {
                 IslamicBackground()
 
                 VStack(spacing: 0) {
+                    geoControls
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+
                     searchField
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
@@ -82,6 +89,93 @@ struct CityPickerView: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+
+    private var geoControls: some View {
+        VStack(spacing: 8) {
+            Button {
+                requestCity(enableAuto: false)
+            } label: {
+                HStack(spacing: 8) {
+                    if locating {
+                        ProgressView()
+                            .tint(Color.jarvisCyan)
+                    } else {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    Text(locating
+                        ? t("Определяю город…", "Қала анықталуда…", "Shahar aniqlanmoqda…")
+                        : t("Определить мой город", "Менің қаламды анықтау", "Shahrimni aniqlash"))
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(Color.jarvisCyan)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(Color.jarvisPanel, in: Capsule())
+                .overlay(Capsule().stroke(Color.jarvisCyan.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+
+            Toggle(isOn: Binding(
+                get: { autoCity },
+                set: { value in
+                    autoCity = value
+                    UserDefaults.standard.set(value, forKey: CityLocator.autoCityKey)
+                    if value {
+                        requestCity(enableAuto: true)
+                    } else {
+                        locationStatus = nil
+                    }
+                }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("Определять автоматически", "Автоматты түрде анықтау", "Avtomatik aniqlash"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(t("По геолокации при запуске", "Іске қосылғанда геолокация бойынша", "Ishga tushganda geolokatsiya boʻyicha"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .tint(Color.jarvisCyan)
+
+            if let locationStatus {
+                Text(locationStatus)
+                    .font(.caption)
+                    .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private func requestCity(enableAuto: Bool) {
+        guard !locating else { return }
+        locating = true
+        locationStatus = nil
+        Task {
+            let city = await CityLocator.shared.requestNearestCity()
+            locating = false
+            if let city {
+                await PrayerTimesService.shared.select(city)
+                locationStatus = t(
+                    "Выбран ближайший город: \(city.name)",
+                    "Ең жақын қала таңдалды: \(city.name)",
+                    "Eng yaqin shahar tanlandi: \(city.name)"
+                )
+                dismiss()
+            } else {
+                if enableAuto {
+                    autoCity = false
+                    UserDefaults.standard.set(false, forKey: CityLocator.autoCityKey)
+                }
+                locationStatus = t(
+                    "Не удалось определить город. Разрешите доступ к геолокации.",
+                    "Қаланы анықтау мүмкін болмады. Геолокацияға рұқсат беріңіз.",
+                    "Shaharni aniqlab boʻlmadi. Geolokatsiyaga ruxsat bering."
+                )
+            }
+        }
     }
 
     private var searchField: some View {

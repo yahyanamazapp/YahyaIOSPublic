@@ -145,6 +145,20 @@ struct DuaScreenView: View {
         }
     }
 
+    private func speak(_ dua: Dua) {
+        ContentSpeech.shared.stop()
+        let parts = [dua.transcription, dua.translation]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        let text = parts.joined(separator: ". ")
+        let started = ContentSpeech.shared.playAyah(source: dua.source) {
+            ContentSpeech.shared.speak(text)
+        }
+        if !started {
+            ContentSpeech.shared.speak(text)
+        }
+    }
+
     // MARK: - Dua card
 
     private func duaCard(_ dua: Dua) -> some View {
@@ -216,6 +230,22 @@ struct DuaScreenView: View {
 
             HStack(alignment: .center, spacing: 8) {
                 Spacer(minLength: 6)
+
+                Button {
+                    speak(dua)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(t("Слушать", "Тыңдау", "Tinglash"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.jarvisCyan)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
 
                 Button {
                     if let image = StoryShare.makeImage(StoryShare.content(for: dua)) {

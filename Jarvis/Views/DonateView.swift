@@ -72,6 +72,8 @@ struct DonateView: View {
                         .buttonStyle(.plain)
                         .padding(.top, 4)
 
+                        bezlikieCard
+
                         SponsorsSection()
                             .padding(.top, 8)
                     }
@@ -90,6 +92,65 @@ struct DonateView: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+
+    private var bezlikieCard: some View {
+        let green = Color(red: 0.17, green: 0.84, blue: 0.34)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.shield.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("ПОМОЩЬ БЕЗЛИКИМ", "БЕЗЛИКИМГЕ КӨМЕК", "BEZLIKIYGA YORDAM"))
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(1.5)
+                        .foregroundStyle(green)
+                    Text(t("Пожертвование Безликим", "Безликимге кайрымдуулук", "Bezlikiyga ehson"))
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                }
+            }
+            Text(t(
+                "«Безликие» — благотворительная платформа: проверенные сборы и отчёты. Поддержите обновление приложения, чтобы помощь доходила до тех, кто в ней нуждается.",
+                "«Безликие» — кайрымдуулук платформасы: текшерилген жыйымдар жана отчеттор. Колдонмону жаңылоону колдоп, жардамга муктаж болгондорго жеткирүүгө жардам бериңиз.",
+                "«Bezlikie» — xayriya platformasi: tekshirilgan yigʻimlar va hisobotlar. Ilovani yangilashni qoʻllab-quvvatlab, yordamga muhtojlarga yordam yetkazishga hissa qoʻshing."
+            ))
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+            Button {
+                BezlikieSupport.open()
+            } label: {
+                HStack(spacing: 8) {
+                    Text(t("Пожертвовать", "Кайрымдуулук кылуу", "Ehson qilish"))
+                        .font(.subheadline.weight(.bold))
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 13, weight: .bold))
+                }
+                .foregroundStyle(Color(red: 0.02, green: 0.08, blue: 0.04))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(green, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            Text(t(
+                "Откроется приложение «Безликие», а если его нет — страница для скачивания.",
+                "«Безликие» колдонмосу ачылат, эгер жок болсо — жүктөп алуу барагы.",
+                "«Bezlikie» ilovasi ochiladi, agar u boʻlmasa — yuklab olish sahifasi."
+            ))
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.45))
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color(red: 0.03, green: 0.06, blue: 0.04),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(green.opacity(0.35), lineWidth: 1)
+        )
     }
 }
 

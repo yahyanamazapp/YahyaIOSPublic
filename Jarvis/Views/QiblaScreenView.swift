@@ -65,6 +65,10 @@ enum QiblaInfo {
                 name: "Мечеть «Сердце Чечни» им. Ахмата Кадырова",
                 address: "проспект Хусейна Исаева, 90"
             ),
+            CentralMosqueInfo(name: "Мечеть им. Дени-шейха Арсанова", address: "Таманская ул., пос. Черноречье"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Жуковского, 14"),
+            CentralMosqueInfo(name: "Мечеть", address: "Краснофлотская ул., 1а"),
+            CentralMosqueInfo(name: "Мечеть", address: "Одесская ул., 61"),
         ],
         "makhachkala": [
             CentralMosqueInfo(name: "Центральная Джума-мечеть", address: "проспект Имама Шамиля, 31А"),
@@ -77,12 +81,22 @@ enum QiblaInfo {
         ],
         "moscow": [
             CentralMosqueInfo(name: "Московская соборная мечеть", address: "Выползов пер., 7"),
+            CentralMosqueInfo(name: "Историческая мечеть", address: "Большая Татарская ул., 28, стр. 2"),
+            CentralMosqueInfo(name: "Мемориальная мечеть на Поклонной горе", address: "Минская ул., 2Б"),
+            CentralMosqueInfo(name: "Мечеть «Ярдям»", address: "ул. Хачатуряна, 8, к. 2"),
+            CentralMosqueInfo(name: "Мечеть «Аль-Кяусар»", address: "ул. Ясеневая, 48"),
         ],
         "spb": [
             CentralMosqueInfo(name: "Санкт-Петербургская соборная мечеть", address: "Кронверкский проспект, 7"),
         ],
         "kazan": [
             CentralMosqueInfo(name: "Мечеть Кул-Шариф", address: "территория Кремля, 13"),
+            CentralMosqueInfo(name: "Мечеть Аль-Марджани", address: "ул. Каюма Насыри, 17"),
+            CentralMosqueInfo(name: "Закабанная мечеть", address: "ул. Хади Такташа, 26"),
+            CentralMosqueInfo(name: "Апанаевская мечеть", address: "ул. Каюма Насыри, 27/29"),
+            CentralMosqueInfo(name: "Азимовская мечеть", address: "ул. Фаткуллина, 15"),
+            CentralMosqueInfo(name: "Мечеть «Ярдэм»", address: "ул. Серова, 4а"),
+            CentralMosqueInfo(name: "Мечеть «Гаиля»", address: "ул. Джаудата Файзи, 2"),
         ],
         "ufa": [
             CentralMosqueInfo(name: "Мечеть-медресе «Ляля-Тюльпан»", address: "ул. Комарова, 5"),
@@ -167,17 +181,25 @@ struct QiblaScreenView: View {
     @AppStorage("qiblaCalibration") private var calibration: Double = 0
     @State private var selectedMosqueIndex = 0
     @State private var showMosquePicker = false
+    @State private var customMosques: [CentralMosqueInfo] = []
+    @State private var showAddMosque = false
+    @State private var newMosqueName = ""
+    @State private var newMosqueAddress = ""
 
     let city: PrayerCity
 
     private var mosques: [CentralMosqueInfo] {
-        QiblaInfo.mosques(for: city.id)
+        QiblaInfo.mosques(for: city.id) + customMosques
+    }
+
+    private var safeMosqueIndex: Int {
+        guard !mosques.isEmpty else { return 0 }
+        return min(max(selectedMosqueIndex, 0), mosques.count - 1)
     }
 
     private var selectedMosque: CentralMosqueInfo? {
         guard !mosques.isEmpty else { return nil }
-        let index = min(max(selectedMosqueIndex, 0), mosques.count - 1)
-        return mosques[index]
+        return mosques[safeMosqueIndex]
     }
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
@@ -274,7 +296,7 @@ struct QiblaScreenView: View {
                                                 .background(Color.jarvisCyan, in: Capsule())
                                         }
                                     }
-                                    if mosques.count > 1 {
+                                    if !mosques.isEmpty {
                                         Button {
                                             showMosquePicker = true
                                         } label: {
@@ -323,6 +345,7 @@ struct QiblaScreenView: View {
             }
             .onAppear {
                 headingManager.start()
+                customMosques = MosqueStore.custom(for: city.id)
                 if !mosques.isEmpty {
                     let saved = UserDefaults.standard.integer(forKey: "qiblaMosque_\(city.id)")
                     selectedMosqueIndex = min(max(saved, 0), mosques.count - 1)
@@ -339,6 +362,7 @@ struct QiblaScreenView: View {
     private var mosquePicker: some View {
         NavigationStack {
             List {
+                let builtInCount = QiblaInfo.mosques(for: city.id).count
                 ForEach(Array(mosques.enumerated()), id: \.offset) { index, item in
                     Button {
                         selectedMosqueIndex = index
@@ -349,20 +373,47 @@ struct QiblaScreenView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(index == selectedMosqueIndex ? Color.jarvisCyan : .white)
-                                Text(item.address)
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.6))
+                                    .foregroundStyle(index == safeMosqueIndex ? Color.jarvisCyan : .white)
+                                if !item.address.isEmpty {
+                                    Text(item.address)
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                }
                             }
                             Spacer()
-                            if index == selectedMosqueIndex {
+                            if index == safeMosqueIndex {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(Color.jarvisCyan)
+                            }
+                            if index >= builtInCount {
+                                Button {
+                                    MosqueStore.remove(cityId: city.id, mosque: item)
+                                    customMosques = MosqueStore.custom(for: city.id)
+                                    if selectedMosqueIndex >= mosques.count {
+                                        selectedMosqueIndex = 0
+                                        UserDefaults.standard.set(0, forKey: "qiblaMosque_\(city.id)")
+                                    }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(.white.opacity(0.45))
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
                     .listRowBackground(Color.jarvisPanel)
                 }
+                Button {
+                    showAddMosque = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                        Text(t("Добавить свою мечеть", "Өз мешітіңізді қосу", "Oʻz masjidingizni qoʻshish"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.jarvisCyan)
+                }
+                .listRowBackground(Color.jarvisPanel)
             }
             .scrollContentBackground(.hidden)
             .background(Color.jarvisBackground.ignoresSafeArea())
@@ -376,6 +427,24 @@ struct QiblaScreenView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .alert(t("Своя мечеть", "Өз мешітіңіз", "Oʻz masjidingiz"), isPresented: $showAddMosque) {
+            TextField(t("Название мечети", "Мешіт атауы", "Masjid nomi"), text: $newMosqueName)
+            TextField(t("Адрес (город, улица, дом)", "Мекенжайы", "Manzil"), text: $newMosqueAddress)
+            Button(t("Сохранить", "Сақтау", "Saqlash")) {
+                let name = newMosqueName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let address = newMosqueAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else { return }
+                let newIndex = mosques.count
+                MosqueStore.add(cityId: city.id, name: name, address: address)
+                customMosques = MosqueStore.custom(for: city.id)
+                selectedMosqueIndex = newIndex
+                UserDefaults.standard.set(newIndex, forKey: "qiblaMosque_\(city.id)")
+                newMosqueName = ""
+                newMosqueAddress = ""
+                showMosquePicker = false
+            }
+            Button(t("Отмена", "Бас тарту", "Bekor qilish"), role: .cancel) {}
+        }
     }
 
     private var calibrationCard: some View {
