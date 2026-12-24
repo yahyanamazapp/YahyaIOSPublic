@@ -44,13 +44,16 @@ extension PrayerCity {
 
     static let nazran = PrayerCity(
         id: "nazran", name: "Назрань",
-        latitude: 43.2261, longitude: 45.0658, timeZoneIdentifier: "Europe/Moscow"
+        latitude: 43.1687, longitude: 44.8133, timeZoneIdentifier: "Europe/Moscow"
     )
 
     /// Назрань по умолчанию, дальше — крупные города России.
     static let all: [PrayerCity] = [
         nazran,
-        PrayerCity(id: "magas", name: "Магас", latitude: 43.1697, longitude: 44.8032, timeZoneIdentifier: "Europe/Moscow"),
+        PrayerCity(id: "magas", name: "Магас", latitude: 43.16667, longitude: 44.81667, timeZoneIdentifier: "Europe/Moscow"),
+        PrayerCity(id: "karabulak", name: "Карабулак", latitude: 43.306285, longitude: 44.909763, timeZoneIdentifier: "Europe/Moscow"),
+        PrayerCity(id: "sunzha", name: "Сунжа", latitude: 43.313475, longitude: 45.051581, timeZoneIdentifier: "Europe/Moscow"),
+        PrayerCity(id: "malgobek", name: "Малгобек", latitude: 43.508882, longitude: 44.585563, timeZoneIdentifier: "Europe/Moscow"),
         PrayerCity(id: "grozny", name: "Грозный", latitude: 43.3169, longitude: 45.6981, timeZoneIdentifier: "Europe/Moscow"),
         PrayerCity(id: "nalchik", name: "Нальчик", latitude: 43.4981, longitude: 43.6189, timeZoneIdentifier: "Europe/Moscow"),
         PrayerCity(id: "vladikavkaz", name: "Владикавказ", latitude: 43.0367, longitude: 44.6678, timeZoneIdentifier: "Europe/Moscow"),

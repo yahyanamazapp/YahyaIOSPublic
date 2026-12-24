@@ -16,56 +16,94 @@ struct CentralMosqueInfo {
 
 enum QiblaInfo {
 
-    static let mosques: [String: CentralMosqueInfo] = [
-        "nazran": CentralMosqueInfo(
-            name: "Центральная соборная мечеть им. Магомед-Басира Оздоева",
-            address: "Ингушская ул., 18"
-        ),
-        "grozny": CentralMosqueInfo(
-            name: "Мечеть «Сердце Чечни» им. Ахмата Кадырова",
-            address: "проспект Хусейна Исаева, 90"
-        ),
-        "makhachkala": CentralMosqueInfo(
-            name: "Центральная Джума-мечеть",
-            address: "проспект Имама Шамиля, 31А"
-        ),
-        "nalchik": CentralMosqueInfo(
-            name: "Республиканская соборная мечеть",
-            address: "проспект Шогенцукова, 41"
-        ),
-        "vladikavkaz": CentralMosqueInfo(
-            name: "Суннитская мечеть (мечеть Мухтарова)",
-            address: "ул. Коцоева, 62"
-        ),
-        "moscow": CentralMosqueInfo(
-            name: "Московская соборная мечеть",
-            address: "Выползов пер., 7"
-        ),
-        "spb": CentralMosqueInfo(
-            name: "Санкт-Петербургская соборная мечеть",
-            address: "Кронверкский проспект, 7"
-        ),
-        "kazan": CentralMosqueInfo(
-            name: "Мечеть Кул-Шариф",
-            address: "территория Кремля, 13"
-        ),
-        "ufa": CentralMosqueInfo(
-            name: "Мечеть-медресе «Ляля-Тюльпан»",
-            address: "ул. Комарова, 5"
-        ),
-        "ekaterinburg": CentralMosqueInfo(
-            name: "Соборная мечеть «Мавлид»",
-            address: "Воронежский пер., 34"
-        ),
-        "novosibirsk": CentralMosqueInfo(
-            name: "Соборная мечеть",
-            address: "ул. Красина, 58/1"
-        ),
-        "tyumen": CentralMosqueInfo(
-            name: "Тюменская соборная мечеть им. Умара ибн аль-Хаттаба",
-            address: "ул. Жданова, 9"
-        ),
+    static let mosques: [String: [CentralMosqueInfo]] = [
+        "nazran": [
+            CentralMosqueInfo(
+                name: "Центральная соборная мечеть им. Магомед-Басира Оздоева",
+                address: "Ингушская ул., 18"
+            ),
+            CentralMosqueInfo(
+                name: "Соборная мечеть им. Дени-Шейха Арсанова",
+                address: "Центральный административный округ"
+            ),
+            CentralMosqueInfo(name: "Соборная мечеть", address: "ул. Д. Могушкова, 37"),
+            CentralMosqueInfo(name: "Мечеть им. Магомеда Хаджи Костоева", address: "ул. 1-я линия"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Магистральная, 3а"),
+        ],
+        "magas": [
+            CentralMosqueInfo(
+                name: "Соборная мечеть «Сердце Кавказа»",
+                address: "ул. Мочко Базоркина, 10а (21-й микрорайон)"
+            ),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Кайсына Кулиева, 11"),
+        ],
+        "karabulak": [
+            CentralMosqueInfo(name: "Центральная мечеть", address: "ул. Зязикова, 38А"),
+            CentralMosqueInfo(name: "Мечеть им. Магомеда-хаджи Тимурзиева", address: "1-й микрорайон"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Х. Сампиева, 1А"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Градусова, 179А"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Саида Чахкиева, 5"),
+        ],
+        "sunzha": [
+            CentralMosqueInfo(name: "Центральная мечеть", address: "ул. Дружбы, 1А"),
+            CentralMosqueInfo(name: "Мечеть им. Кунта-Хаджи Кишиева", address: "ул. Победы"),
+            CentralMosqueInfo(name: "Мечеть", address: "2-й Зелёный пер., 9"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Горбачёва, 14"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Суворова, 48"),
+        ],
+        "malgobek": [
+            CentralMosqueInfo(
+                name: "Центральная соборная мечеть им. Пророка Мухаммада",
+                address: "ул. Коригова, 06"
+            ),
+            CentralMosqueInfo(name: "Мечеть", address: "Гвардейская ул."),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. Нурадилова, 78"),
+            CentralMosqueInfo(name: "Мечеть", address: "ул. М.А. Оздоева, 46Г"),
+        ],
+        "grozny": [
+            CentralMosqueInfo(
+                name: "Мечеть «Сердце Чечни» им. Ахмата Кадырова",
+                address: "проспект Хусейна Исаева, 90"
+            ),
+        ],
+        "makhachkala": [
+            CentralMosqueInfo(name: "Центральная Джума-мечеть", address: "проспект Имама Шамиля, 31А"),
+        ],
+        "nalchik": [
+            CentralMosqueInfo(name: "Республиканская соборная мечеть", address: "проспект Шогенцукова, 41"),
+        ],
+        "vladikavkaz": [
+            CentralMosqueInfo(name: "Суннитская мечеть (мечеть Мухтарова)", address: "ул. Коцоева, 62"),
+        ],
+        "moscow": [
+            CentralMosqueInfo(name: "Московская соборная мечеть", address: "Выползов пер., 7"),
+        ],
+        "spb": [
+            CentralMosqueInfo(name: "Санкт-Петербургская соборная мечеть", address: "Кронверкский проспект, 7"),
+        ],
+        "kazan": [
+            CentralMosqueInfo(name: "Мечеть Кул-Шариф", address: "территория Кремля, 13"),
+        ],
+        "ufa": [
+            CentralMosqueInfo(name: "Мечеть-медресе «Ляля-Тюльпан»", address: "ул. Комарова, 5"),
+        ],
+        "ekaterinburg": [
+            CentralMosqueInfo(name: "Соборная мечеть «Мавлид»", address: "Воронежский пер., 34"),
+        ],
+        "novosibirsk": [
+            CentralMosqueInfo(name: "Соборная мечеть", address: "ул. Красина, 58/1"),
+        ],
+        "tyumen": [
+            CentralMosqueInfo(
+                name: "Тюменская соборная мечеть им. Умара ибн аль-Хаттаба",
+                address: "ул. Жданова, 9"
+            ),
+        ],
     ]
+
+    static func mosques(for cityId: String) -> [CentralMosqueInfo] {
+        mosques[cityId] ?? []
+    }
 
     static func bearing(latitude: Double, longitude: Double) -> Double {
         let kaabaLat = 21.4225 * .pi / 180.0
@@ -79,7 +117,7 @@ enum QiblaInfo {
     }
 
     static func mosque(for cityId: String) -> CentralMosqueInfo? {
-        mosques[cityId]
+        mosques[cityId]?.first
     }
 }
 
@@ -127,8 +165,20 @@ struct QiblaScreenView: View {
     @StateObject private var headingManager = HeadingManager()
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
     @AppStorage("qiblaCalibration") private var calibration: Double = 0
+    @State private var selectedMosqueIndex = 0
+    @State private var showMosquePicker = false
 
     let city: PrayerCity
+
+    private var mosques: [CentralMosqueInfo] {
+        QiblaInfo.mosques(for: city.id)
+    }
+
+    private var selectedMosque: CentralMosqueInfo? {
+        guard !mosques.isEmpty else { return nil }
+        let index = min(max(selectedMosqueIndex, 0), mosques.count - 1)
+        return mosques[index]
+    }
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
         Lang.tr(lang, ru, kk, uz)
@@ -201,9 +251,9 @@ struct QiblaScreenView: View {
                                 .multilineTextAlignment(.center)
                         }
 
-                        if let mosque = QiblaInfo.mosque(for: city.id) {
+                        if let mosque = selectedMosque {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(t("ЦЕНТРАЛЬНАЯ МЕЧЕТЬ", "ОРТАЛЫҚ МЕШІТ", "MARKAZIY MASJID"))
+                                Text(t("МЕЧЕТЬ ДЛЯ МАРШРУТА", "БАҒЫТ ҮШІН МЕШІТ", "YOʻNALISH UCHUN MASJID"))
                                     .font(.system(size: 11, weight: .semibold))
                                     .tracking(1.5)
                                     .foregroundStyle(Color.jarvisCyan.opacity(0.8))
@@ -213,14 +263,29 @@ struct QiblaScreenView: View {
                                 Text("\(city.name), \(mosque.address)")
                                     .font(.footnote)
                                     .foregroundStyle(.white.opacity(0.75))
-                                if let url = routeURL(city: city, mosque: mosque) {
-                                    Link(destination: url) {
-                                        Text(t("Маршрут", "Бағыт", "Yoʻnalish"))
-                                            .font(.footnote.weight(.semibold))
-                                            .foregroundStyle(Color.jarvisBackground)
-                                            .padding(.horizontal, 14)
-                                            .padding(.vertical, 8)
-                                            .background(Color.jarvisCyan, in: Capsule())
+                                HStack(spacing: 10) {
+                                    if let url = routeURL(city: city, mosque: mosque) {
+                                        Link(destination: url) {
+                                            Text(t("Маршрут", "Бағыт", "Yoʻnalish"))
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(Color.jarvisBackground)
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 8)
+                                                .background(Color.jarvisCyan, in: Capsule())
+                                        }
+                                    }
+                                    if mosques.count > 1 {
+                                        Button {
+                                            showMosquePicker = true
+                                        } label: {
+                                            Text(t("Выбрать мечеть", "Мешітті таңдау", "Masjidni tanlash"))
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(Color.jarvisCyan)
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 8)
+                                                .background(Color.jarvisBackground.opacity(0.6), in: Capsule())
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
@@ -256,8 +321,59 @@ struct QiblaScreenView: View {
                         .foregroundStyle(Color.jarvisCyan)
                 }
             }
-            .onAppear { headingManager.start() }
+            .onAppear {
+                headingManager.start()
+                if !mosques.isEmpty {
+                    let saved = UserDefaults.standard.integer(forKey: "qiblaMosque_\(city.id)")
+                    selectedMosqueIndex = min(max(saved, 0), mosques.count - 1)
+                }
+            }
             .onDisappear { headingManager.stop() }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showMosquePicker) {
+            mosquePicker
+        }
+    }
+
+    private var mosquePicker: some View {
+        NavigationStack {
+            List {
+                ForEach(Array(mosques.enumerated()), id: \.offset) { index, item in
+                    Button {
+                        selectedMosqueIndex = index
+                        UserDefaults.standard.set(index, forKey: "qiblaMosque_\(city.id)")
+                        showMosquePicker = false
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(index == selectedMosqueIndex ? Color.jarvisCyan : .white)
+                                Text(item.address)
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.6))
+                            }
+                            Spacer()
+                            if index == selectedMosqueIndex {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Color.jarvisCyan)
+                            }
+                        }
+                    }
+                    .listRowBackground(Color.jarvisPanel)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.jarvisBackground.ignoresSafeArea())
+            .navigationTitle(t("Выберите мечеть", "Мешітті таңдаңыз", "Masjidni tanlang"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(t("Готово", "Дайын", "Tayyor")) { showMosquePicker = false }
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+            }
         }
         .preferredColorScheme(.dark)
     }
