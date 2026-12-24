@@ -49,6 +49,7 @@ enum DataBackup {
     private static let flagKeys: [(backup: String, defaults: String)] = [
         ("prayer_notifications", "AdamPrayerNotificationsEnabled"),
         ("adhan_enabled", "AdamAdhanEnabled"),
+        ("dua_after_adhan", "AdamDuaEnabled"),
         ("fasting_reminders", "AdamFastingRemindersEnabled"),
         ("advance_reminders", "AdamAdvancePrayerRemindersEnabled"),
         ("friday_reminders", "AdamFridayPrayerRemindersEnabled"),

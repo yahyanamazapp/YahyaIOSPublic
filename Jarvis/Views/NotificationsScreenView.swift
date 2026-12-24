@@ -255,6 +255,29 @@ struct NotificationsScreenView: View {
                     }
                 }
                 .tint(Color.jarvisCyan)
+
+                Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                Toggle(isOn: Binding(
+                    get: { AdhanPlayer.shared.isDuaEnabled },
+                    set: { newValue in
+                        AdhanPlayer.shared.isDuaEnabled = newValue
+                        reschedule()
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("Дуа после азана", "Азаннан кейінгі дұға", "Azondan keyingi du'o"))
+                            .foregroundStyle(.white)
+                        Text(t(
+                            "После звука азана в момент намаза прозвучит короткое дуа.",
+                            "Азан дыбысынан кейін намаз мезетінде қысқа дұға оқылады.",
+                            "Azon ovozidan keyin namoz vaqtida qisqa du'o o'qiladi."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(Color.jarvisCyan)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

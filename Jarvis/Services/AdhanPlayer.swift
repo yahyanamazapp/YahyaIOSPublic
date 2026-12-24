@@ -16,7 +16,9 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
 
     static let shared = AdhanPlayer()
     static let soundFileName = "adhan.wav"
+    static let duaSoundFileName = "dua.wav"
     private static let enabledKey = "AdamAdhanEnabled"
+    private static let duaEnabledKey = "AdamDuaEnabled"
 
     var isEnabled: Bool {
         didSet {
@@ -26,6 +28,11 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
                 stop()
             }
         }
+    }
+
+    /// Прозвучит ли короткое дуа после звука азана в момент намаза.
+    var isDuaEnabled: Bool {
+        didSet { UserDefaults.standard.set(isDuaEnabled, forKey: Self.duaEnabledKey) }
     }
     var isPlaying = false
 
@@ -37,27 +44,42 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
         } else {
             isEnabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
         }
+        isDuaEnabled = UserDefaults.standard.bool(forKey: Self.duaEnabledKey)
         super.init()
     }
 
-    /// Подхватывает настройку азана, пришедшую через iCloud с другого устройства.
+    /// Подхватывает настройки азана, пришедшие через iCloud или из файла.
     func adoptSyncedSettings() {
-        guard let stored = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool,
-              stored != isEnabled else { return }
-        isEnabled = stored
+        if let stored = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool,
+           stored != isEnabled {
+            isEnabled = stored
+        }
+        if let stored = UserDefaults.standard.object(forKey: Self.duaEnabledKey) as? Bool,
+           stored != isDuaEnabled {
+            isDuaEnabled = stored
+        }
     }
 
-    // MARK: - Sound file
+    // MARK: - Sound files
 
     /// Готовит файл звука в Library/Sounds и возвращает его адрес.
     @discardableResult
     func prepareSound() -> URL? {
-        guard let directory = Self.soundsDirectory() else { return nil }
-        let url = directory.appendingPathComponent(Self.soundFileName)
-        if let data = try? Data(contentsOf: url), !data.isEmpty {
+        Self.writeSound(named: Self.soundFileName, data: Self.adhanWAV())
+    }
+
+    /// Готовит файл звука дуа в Library/Sounds и возвращает его адрес.
+    @discardableResult
+    func prepareDuaSound() -> URL? {
+        Self.writeSound(named: Self.duaSoundFileName, data: Self.duaWAV())
+    }
+
+    private static func writeSound(named name: String, data: Data) -> URL? {
+        guard let directory = soundsDirectory() else { return nil }
+        let url = directory.appendingPathComponent(name)
+        if let stored = try? Data(contentsOf: url), !stored.isEmpty {
             return url
         }
-        let data = Self.adhanWAV()
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
@@ -114,11 +136,19 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
 
     // MARK: - Adhan synthesis
 
+    /// Длительность звука азана в секундах — по ней откладывается дуа после азана.
+    static var adhanDurationSeconds: Double {
+        adhanNotes().reduce(0) { $0 + $1.1 + $1.2 }
+    }
+
     /// Короткий азан: несколько фраз напева в ладу хиджаз, около 20 секунд —
     /// это меньше 30 секунд, которые разрешены для звука уведомления.
     private static func adhanWAV() -> Data {
         let sampleRate = 22050.0
+        return wavData(samples: render(notes: adhanNotes(), sampleRate: sampleRate), sampleRate: sampleRate)
+    }
 
+    private static func adhanNotes() -> [(Double, Double, Double)] {
         let do4 = 293.66, miFlat4 = 311.13, faSharp4 = 369.99
         let sol4 = 392.00, la4 = 440.00, siFlat4 = 466.16, do5 = 523.25
 
@@ -150,6 +180,46 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
         notes.append((la4, 0.60, 0.05))
         notes.append((faSharp4, 1.80, 0.20))
 
+        return notes
+    }
+
+    /// Короткое дуа после азана: спокойный медленный напев в том же ладу,
+    /// около 17 секунд — меньше 30 секунд, которые разрешены для звука уведомления.
+    private static func duaWAV() -> Data {
+        let sampleRate = 22050.0
+        return wavData(samples: render(notes: duaNotes(), sampleRate: sampleRate), sampleRate: sampleRate)
+    }
+
+    private static func duaNotes() -> [(Double, Double, Double)] {
+        let do4 = 293.66, faSharp4 = 369.99
+        let sol4 = 392.00, la4 = 440.00, siFlat4 = 466.16, do5 = 523.25
+
+        // (частота, длительность, пауза после)
+        var notes: [(Double, Double, Double)] = []
+
+        // Восходящая фраза.
+        notes.append((sol4, 0.80, 0.20))
+        notes.append((la4, 0.80, 0.20))
+        notes.append((siFlat4, 1.10, 0.30))
+        notes.append((la4, 0.70, 0.15))
+        notes.append((sol4, 0.90, 0.25))
+        notes.append((faSharp4, 1.30, 0.40))
+        // Вторая фраза — выше.
+        notes.append((sol4, 0.70, 0.20))
+        notes.append((la4, 0.70, 0.20))
+        notes.append((do5, 1.00, 0.30))
+        notes.append((siFlat4, 0.80, 0.15))
+        notes.append((la4, 1.50, 0.50))
+        // Завершение — долгая низкая нота.
+        notes.append((sol4, 0.60, 0.15))
+        notes.append((faSharp4, 0.60, 0.15))
+        notes.append((do4, 2.00, 0.60))
+
+        return notes
+    }
+
+    /// Превращает список нот в сэмплы: ровный тон с лёгким вибрато и огибающей.
+    private static func render(notes: [(Double, Double, Double)], sampleRate: Double) -> [Int16] {
         var samples: [Int16] = []
 
         for (frequency, duration, gap) in notes {
@@ -184,7 +254,7 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
             }
         }
 
-        return wavData(samples: samples, sampleRate: sampleRate)
+        return samples
     }
 
     private static func int16(_ value: Double) -> Int16 {

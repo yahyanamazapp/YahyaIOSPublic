@@ -184,6 +184,7 @@ final class PrayerTimesService {
     private static let advanceIDPrefix = "advance-"
     private static let fridayIDPrefix = "friday-"
     private static let kahfIDPrefix = "kahf-"
+    private static let duaIDPrefix = "dua-"
 
     /// Выбранный город; по умолчанию Назрань.
     private(set) var city: PrayerCity
@@ -510,7 +511,7 @@ final class PrayerTimesService {
 
         let pending = await center.pendingNotificationRequests()
         let stale = pending.map(\.identifier).filter {
-            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix) || $0.hasPrefix(Self.fridayIDPrefix) || $0.hasPrefix(Self.kahfIDPrefix)
+            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix) || $0.hasPrefix(Self.fridayIDPrefix) || $0.hasPrefix(Self.kahfIDPrefix) || $0.hasPrefix(Self.duaIDPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
 
@@ -522,13 +523,18 @@ final class PrayerTimesService {
 
         // Звук азана для уведомлений о намазе.
         let adhanEnabled = AdhanPlayer.shared.isEnabled
+        let duaAfterAdhan = adhanEnabled && AdhanPlayer.shared.isDuaEnabled
         if adhanEnabled {
             AdhanPlayer.shared.prepareSound()
+        }
+        if duaAfterAdhan {
+            AdhanPlayer.shared.prepareDuaSound()
         }
 
         // Adhan reminders for the next week.
         let horizon = calendar.date(byAdding: .day, value: Self.prayerDays, to: now) ?? now
         var prayerNotifications = 0
+        var duaNotifications = 0
         if prayerNotificationsEnabled {
             for prayer in prayers where prayer.date <= horizon {
                 let content = UNMutableNotificationContent()
@@ -551,6 +557,32 @@ final class PrayerTimesService {
                 )
                 try? await center.add(request)
                 prayerNotifications += 1
+
+                // Дуа после азана: через полторы секунды после конца звука азана.
+                if duaAfterAdhan {
+                    let duaDelay = AdhanPlayer.adhanDurationSeconds + 1.5
+                    let duaDate = prayer.date.addingTimeInterval(duaDelay)
+                    guard duaDate > now else { continue }
+
+                    let duaContent = UNMutableNotificationContent()
+                    duaContent.title = Talk.say("Дуа после азана", "Dua after adhan")
+                    duaContent.body = Talk.say(
+                        "Дуа после намаза «\(prayer.name)» — \(city.name).",
+                        "Dua after the «\(prayer.name)» prayer — \(city.name)."
+                    )
+                    duaContent.sound = UNNotificationSound(named: UNNotificationSoundName(AdhanPlayer.duaSoundFileName))
+
+                    var duaComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: duaDate)
+                    duaComponents.timeZone = timeZone
+                    let duaTrigger = UNCalendarNotificationTrigger(dateMatching: duaComponents, repeats: false)
+                    let duaRequest = UNNotificationRequest(
+                        identifier: "\(Self.duaIDPrefix)\(prayer.key)-\(Int(prayer.date.timeIntervalSince1970))",
+                        content: duaContent,
+                        trigger: duaTrigger
+                    )
+                    try? await center.add(duaRequest)
+                    duaNotifications += 1
+                }
             }
         }
 
@@ -790,7 +822,7 @@ final class PrayerTimesService {
 
         // iOS хранит не больше 64 уведомлений приложения — оставляем место
         // для хадисов и подстраиваем число дней под количество слотов.
-        let budget = max(0, 58 - prayerNotifications - fastingReminders - advanceReminders - fridayReminders - kahfReminders)
+        let budget = max(0, 58 - prayerNotifications - duaNotifications - fastingReminders - advanceReminders - fridayReminders - kahfReminders)
         let hadithDays = min(Self.hadithDays, max(0, budget / hadithSlots.count))
         guard hadithDays > 0 else { return }
 
