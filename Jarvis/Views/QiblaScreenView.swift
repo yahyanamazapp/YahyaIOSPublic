@@ -12,6 +12,7 @@ import CoreLocation
 struct CentralMosqueInfo {
     let name: String
     let address: String
+    var city: String = ""
 }
 
 enum QiblaInfo {
@@ -179,11 +180,13 @@ struct QiblaScreenView: View {
     @StateObject private var headingManager = HeadingManager()
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
     @AppStorage("qiblaCalibration") private var calibration: Double = 0
-    @State private var selectedMosqueIndex = 0
+    @State private var selectedMosqueKey = ""
     @State private var showMosquePicker = false
     @State private var customMosques: [CentralMosqueInfo] = []
+    @State private var sharedMosques: [CentralMosqueInfo] = []
     @State private var cachedBuiltIn: [CentralMosqueInfo] = []
     @State private var showAddMosque = false
+    @State private var newMosqueCity = ""
     @State private var newMosqueName = ""
     @State private var newMosqueAddress = ""
 
@@ -194,12 +197,27 @@ struct QiblaScreenView: View {
     }
 
     private var mosques: [CentralMosqueInfo] {
-        builtInList + customMosques
+        MosqueStore.sorted(builtInList + sharedMosques + customMosques, cityName: city.name)
+    }
+
+    private var selectionKey: String {
+        "qiblaMosqueName_\(city.id)"
+    }
+
+    private func mosqueKey(_ mosque: CentralMosqueInfo) -> String {
+        mosque.name + "|" + mosque.address
     }
 
     private var safeMosqueIndex: Int {
         guard !mosques.isEmpty else { return 0 }
-        return min(max(selectedMosqueIndex, 0), mosques.count - 1)
+        if let match = mosques.firstIndex(where: { mosqueKey($0) == selectedMosqueKey }) {
+            return match
+        }
+        if selectedMosqueKey.isEmpty {
+            let legacy = UserDefaults.standard.integer(forKey: "qiblaMosque_\(city.id)")
+            return min(max(legacy, 0), mosques.count - 1)
+        }
+        return 0
     }
 
     private var selectedMosque: CentralMosqueInfo? {
@@ -287,7 +305,7 @@ struct QiblaScreenView: View {
                                 Text(mosque.name)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.white)
-                                Text("\(city.name), \(mosque.address)")
+                                Text("\(mosque.city.isEmpty ? city.name : mosque.city), \(mosque.address)")
                                     .font(.footnote)
                                     .foregroundStyle(.white.opacity(0.75))
                                 HStack(spacing: 10) {
@@ -351,11 +369,10 @@ struct QiblaScreenView: View {
             .onAppear {
                 headingManager.start()
                 cachedBuiltIn = MosqueStore.builtIn(for: city.id)
+                sharedMosques = MosqueStore.shared()
                 customMosques = MosqueStore.custom(for: city.id)
-                if !mosques.isEmpty {
-                    let saved = UserDefaults.standard.integer(forKey: "qiblaMosque_\(city.id)")
-                    selectedMosqueIndex = min(max(saved, 0), mosques.count - 1)
-                }
+                let savedKey = UserDefaults.standard.string(forKey: selectionKey) ?? ""
+                selectedMosqueKey = savedKey
             }
             .onDisappear { headingManager.stop() }
         }
@@ -366,17 +383,19 @@ struct QiblaScreenView: View {
         .task {
             await MosqueStore.refreshRemote()
             cachedBuiltIn = MosqueStore.builtIn(for: city.id)
+            sharedMosques = MosqueStore.shared()
+            customMosques = MosqueStore.custom(for: city.id)
         }
     }
 
     private var mosquePicker: some View {
         NavigationStack {
             List {
-                let builtInCount = builtInList.count
+                let customList = MosqueStore.custom(for: city.id)
                 ForEach(Array(mosques.enumerated()), id: \.offset) { index, item in
                     Button {
-                        selectedMosqueIndex = index
-                        UserDefaults.standard.set(index, forKey: "qiblaMosque_\(city.id)")
+                        selectedMosqueKey = mosqueKey(item)
+                        UserDefaults.standard.set(selectedMosqueKey, forKey: selectionKey)
                         showMosquePicker = false
                     } label: {
                         HStack {
@@ -385,7 +404,7 @@ struct QiblaScreenView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(index == safeMosqueIndex ? Color.jarvisCyan : .white)
                                 if !item.address.isEmpty {
-                                    Text(item.address)
+                                    Text("\(item.city.isEmpty ? city.name : item.city), \(item.address)")
                                         .font(.caption)
                                         .foregroundStyle(.white.opacity(0.6))
                                 }
@@ -395,13 +414,13 @@ struct QiblaScreenView: View {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(Color.jarvisCyan)
                             }
-                            if index >= builtInCount {
+                            if customList.contains(where: { $0.name == item.name && $0.address == item.address && $0.city == item.city }) {
                                 Button {
                                     MosqueStore.remove(cityId: city.id, mosque: item)
                                     customMosques = MosqueStore.custom(for: city.id)
-                                    if selectedMosqueIndex >= mosques.count {
-                                        selectedMosqueIndex = 0
-                                        UserDefaults.standard.set(0, forKey: "qiblaMosque_\(city.id)")
+                                    if selectedMosqueKey == mosqueKey(item) {
+                                        selectedMosqueKey = ""
+                                        UserDefaults.standard.removeObject(forKey: selectionKey)
                                     }
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
@@ -438,17 +457,21 @@ struct QiblaScreenView: View {
         }
         .preferredColorScheme(.dark)
         .alert(t("Своя мечеть", "Өз мешітіңіз", "Oʻz masjidingiz"), isPresented: $showAddMosque) {
+            TextField(t("Город или село", "Қала немесе ауыл", "Shahar yoki qishloq"), text: $newMosqueCity)
             TextField(t("Название мечети", "Мешіт атауы", "Masjid nomi"), text: $newMosqueName)
-            TextField(t("Адрес (город, улица, дом)", "Мекенжайы", "Manzil"), text: $newMosqueAddress)
+            TextField(t("Адрес (улица, дом)", "Мекенжайы", "Manzil"), text: $newMosqueAddress)
             Button(t("Сохранить", "Сақтау", "Saqlash")) {
+                let enteredCity = newMosqueCity.trimmingCharacters(in: .whitespacesAndNewlines)
+                let cityText = enteredCity.isEmpty ? city.name : enteredCity
                 let name = newMosqueName.trimmingCharacters(in: .whitespacesAndNewlines)
                 let address = newMosqueAddress.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { return }
-                let newIndex = mosques.count
-                MosqueStore.add(cityId: city.id, name: name, address: address)
+                MosqueStore.add(cityId: city.id, city: cityText, name: name, address: address)
+                Task { await MosqueStore.submit(city: cityText, name: name, address: address) }
                 customMosques = MosqueStore.custom(for: city.id)
-                selectedMosqueIndex = newIndex
-                UserDefaults.standard.set(newIndex, forKey: "qiblaMosque_\(city.id)")
+                selectedMosqueKey = name + "|" + address
+                UserDefaults.standard.set(selectedMosqueKey, forKey: selectionKey)
+                newMosqueCity = ""
                 newMosqueName = ""
                 newMosqueAddress = ""
                 showMosquePicker = false
