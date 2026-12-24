@@ -5,6 +5,7 @@
 
 import SwiftUI
 import AVFoundation
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
 
@@ -22,6 +23,10 @@ struct SettingsView: View {
     @State private var showDonateScreen = false
     @State private var showNotificationsScreen = false
     @State private var showAboutScreen = false
+    @State private var exportDocument: BackupDocument?
+    @State private var showExporter = false
+    @State private var showImporter = false
+    @State private var dataMessage: String?
     @State private var widgetKind = WidgetBridge.kind
     @AppStorage("AdamVoiceGender") private var voiceGender = VoiceGender.female.rawValue
     @AppStorage("AdamVoiceRate") private var voiceRate = 0.5
@@ -464,6 +469,72 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
 
+                    section(t("Данные", "Деректер", "Maʼlumotlar")) {
+                        Button {
+                            startExport()
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Экспорт данных", "Деректерді экспорттау", "Maʼlumotlarni eksport qilish"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t(
+                                        "Избранное, город и настройки в файл",
+                                        "Таңдаулылар, қала және баптаулар файлға",
+                                        "Tanlanganlar, shahar va sozlamalar faylga"
+                                    ))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                        Button {
+                            showImporter = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "square.and.arrow.down")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Импорт данных", "Деректерді импорттау", "Maʼlumotlarni import qilish"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                    Text(t(
+                                        "Восстановить избранное и настройки из файла",
+                                        "Таңдаулылар мен баптауларды файлдан қалпына келтіру",
+                                        "Tanlanganlar va sozlamalarni fayldan tiklash"
+                                    ))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        if let dataMessage {
+                            Text(dataMessage)
+                                .font(.caption)
+                                .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+                        }
+                    }
+
                     section(t("О приложении", "Қолданба туралы", "Ilova haqida")) {
                         Button {
                             showAboutScreen = true
@@ -648,6 +719,52 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showAboutScreen) {
             AboutView()
+        }
+        .fileExporter(
+            isPresented: $showExporter,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: DataBackup.fileName
+        ) { result in
+            switch result {
+            case .success:
+                dataMessage = t("Данные сохранены в файл", "Деректер файлға сақталды", "Maʼlumotlar faylga saqlandi")
+            case .failure:
+                dataMessage = t("Не удалось сохранить файл", "Файлды сақтау мүмкін болмады", "Faylni saqlab boʻlmadi")
+            }
+        }
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.json, .data]
+        ) { result in
+            handleImport(result)
+        }
+    }
+
+    // MARK: - Data backup
+
+    private func startExport() {
+        guard let data = DataBackup.exportData() else {
+            dataMessage = t("Не удалось подготовить данные", "Деректерді дайындау мүмкін болмады", "Maʼlumotlarni tayyorlab boʻlmadi")
+            return
+        }
+        exportDocument = BackupDocument(data: data)
+        showExporter = true
+    }
+
+    private func handleImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url), DataBackup.importData(from: data) else {
+                dataMessage = t("Не удалось прочитать файл", "Файлды оқу мүмкін болмады", "Faylni oʻqib boʻlmadi")
+                return
+            }
+            widgetKind = WidgetBridge.kind
+            dataMessage = t("Данные импортированы", "Деректер импортталды", "Maʼlumotlar import qilindi")
+        case .failure:
+            dataMessage = t("Не удалось прочитать файл", "Файлды оқу мүмкін болмады", "Faylni oʻqib boʻlmadi")
         }
     }
 

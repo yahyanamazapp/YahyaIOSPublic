@@ -79,4 +79,25 @@ enum WidgetBridge {
         let count = defaults.integer(forKey: "AdamTasbihCount")
         updateTasbih(count: count, goal: goal)
     }
+
+    /// Забирает счёт и цель тасбиха, если их изменили нажатием на виджет.
+    /// Возвращает значения из общей памяти или nil, если их там ещё нет.
+    @discardableResult
+    static func pullTasbihFromWidget() -> (count: Int, goal: Int)? {
+        guard let shared = UserDefaults(suiteName: appGroup),
+              shared.object(forKey: tasbihCountKey) != nil else { return nil }
+        let count = max(0, shared.integer(forKey: tasbihCountKey))
+        let goal = max(1, (shared.object(forKey: tasbihGoalKey) as? Int) ?? 33)
+
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "AdamTasbihCount") == nil
+            || defaults.integer(forKey: "AdamTasbihCount") != count {
+            defaults.set(count, forKey: "AdamTasbihCount")
+        }
+        if defaults.object(forKey: "AdamTasbihGoal") == nil
+            || defaults.integer(forKey: "AdamTasbihGoal") != goal {
+            defaults.set(goal, forKey: "AdamTasbihGoal")
+        }
+        return (count, goal)
+    }
 }

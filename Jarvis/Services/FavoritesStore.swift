@@ -74,6 +74,12 @@ final class FavoritesStore {
         save()
     }
 
+    /// Заменить избранное целиком (например, при импорте из файла).
+    func replaceAll(_ items: Set<String>) {
+        favorites = items
+        save()
+    }
+
     private func pullFromCloud() {
         let remote = Set(cloud.array(forKey: Self.cloudKey) as? [String] ?? [])
         guard remote != favorites else { return }

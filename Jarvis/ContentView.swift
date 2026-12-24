@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var isTyping = false
     @State private var prayerScreenFocus = PrayerScreenView.Focus.countdown
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
@@ -119,6 +120,12 @@ struct ContentView: View {
         }
         .task {
             await PrayerTimesService.shared.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Пока приложение было свёрнуто, счёт тасбиха могли изменить в виджете.
+            if phase == .active {
+                WidgetBridge.pullTasbihFromWidget()
+            }
         }
         .onOpenURL { url in
             // Нажатие на виджет открывает свою часть Яхьи:

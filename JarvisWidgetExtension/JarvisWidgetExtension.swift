@@ -1,3 +1,4 @@
+import AppIntents
 import WidgetKit
 import SwiftUI
 
@@ -197,7 +198,7 @@ struct AdamWidgetProvider: TimelineProvider {
     private static func clockText(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ru_RU")
-        formatter.timeZone = TimeZone(identifier: "Europe/Moscow")
+        formatter.timeZone = .current
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
@@ -229,40 +230,57 @@ struct AdamWidgetEntryView: View {
     // MARK: - Намаз и хадис
 
     private var prayerContent: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Image(systemName: "moon.fill")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(widgetCyan)
                     .rotationEffect(.degrees(-20))
-                Text(entry.prayerName.map { "до намаза «\($0)»" } ?? "Время намаза")
+                Text("ЯХЬЯ · НАМАЗ")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(widgetCyan.opacity(0.9))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
 
+            Spacer(minLength: 2)
+
+            Text(entry.prayerName ?? "Время намаза")
+                .font(.system(size: family == .systemSmall ? 17 : 20, weight: .semibold))
+                .foregroundStyle(widgetCyan)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            Text(entry.nearestTimeText)
+                .font(.system(size: family == .systemSmall ? 30 : 38, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
             if let date = entry.prayerDate {
                 Text(date, style: .timer)
-                    .font(.system(size: family == .systemSmall ? 27 : 34, weight: .bold, design: .rounded))
+                    .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.8)
             } else {
                 Text("--:--:--")
-                    .font(.system(size: family == .systemSmall ? 27 : 34, weight: .bold, design: .rounded))
+                    .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(0.75))
             }
 
-            Spacer(minLength: 0)
+            if family != .systemSmall {
+                Spacer(minLength: 2)
 
-            Text(entry.hadith)
-                .font(.system(size: 10, weight: .regular))
-                .foregroundStyle(.white.opacity(0.7))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                Text(entry.hadith)
+                    .font(.system(size: 10, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
         }
     }
 
@@ -360,6 +378,68 @@ struct AdamWidgetEntryView: View {
 
 // MARK: - Тасбих
 
+private let tasbihPhrases = ["Субхана-Ллах", "Альхамдулиллях", "Аллаху Акбар"]
+private let tasbihChainStarts = [0, 33, 66]
+private let tasbihChainTargets = [33, 33, 34]
+private let tasbihChainGoal = 100
+
+/// Правила счёта тасбиха — те же, что в приложении: счёт 33/99
+/// и режим «После намаза» 33 / 33 / 34 (цель 100).
+struct TasbihValues: Hashable {
+    let count: Int
+    let goal: Int
+
+    var isChain: Bool { goal == tasbihChainGoal }
+
+    private var phaseIndex: Int {
+        if count < 33 { return 0 }
+        if count < 66 { return 1 }
+        return 2
+    }
+
+    var phrase: String {
+        if isChain {
+            return tasbihPhrases[min(phaseIndex, tasbihPhrases.count - 1)]
+        }
+        let index = max(0, count) / 33
+        return tasbihPhrases[index % tasbihPhrases.count]
+    }
+
+    var shownCount: Int {
+        if isChain {
+            return max(0, count - tasbihChainStarts[min(phaseIndex, tasbihChainStarts.count - 1)])
+        }
+        return count
+    }
+
+    var progress: Double {
+        let target = isChain
+            ? tasbihChainTargets[min(phaseIndex, tasbihChainTargets.count - 1)]
+            : max(1, goal)
+        return min(1, max(0, Double(shownCount) / Double(target)))
+    }
+}
+
+/// Нажатие на виджет увеличивает счёт тасбиха в общей памяти.
+struct IncrementTasbihIntent: AppIntent {
+    static var title: LocalizedStringResource = "Увеличить счёт тасбиха"
+
+    func perform() async throws -> some IntentResult {
+        let defaults = UserDefaults(suiteName: appGroup)
+        let goal = (defaults?.object(forKey: tasbihGoalKey) as? Int) ?? 33
+        let count = max(0, defaults?.integer(forKey: tasbihCountKey) ?? 0)
+        let next: Int
+        if goal == tasbihChainGoal {
+            next = count + 1 >= tasbihChainGoal ? 0 : count + 1
+        } else {
+            next = count + 1
+        }
+        defaults?.set(next, forKey: tasbihCountKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: "com.organizationName.Jarvis.jarviswidgetextension.tasbih")
+        return .result()
+    }
+}
+
 struct TasbihWidgetEntry: TimelineEntry {
     let date: Date
     let count: Int
@@ -369,7 +449,7 @@ struct TasbihWidgetEntry: TimelineEntry {
 struct TasbihWidgetProvider: TimelineProvider {
 
     func placeholder(in context: Context) -> TasbihWidgetEntry {
-        TasbihWidgetEntry(date: Date(), count: 33, goal: 99)
+        TasbihWidgetEntry(date: Date(), count: 0, goal: 33)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TasbihWidgetEntry) -> Void) {
@@ -396,55 +476,81 @@ struct TasbihWidgetView: View {
     @Environment(\.widgetFamily) private var family
     var entry: TasbihWidgetEntry
 
-    private var progress: Double {
-        guard entry.goal > 0 else { return 0 }
-        return min(1, Double(entry.count) / Double(entry.goal))
+    private var values: TasbihValues {
+        TasbihValues(count: entry.count, goal: entry.goal)
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        Button(intent: IncrementTasbihIntent()) {
+            tasbihContent
+        }
+        .buttonStyle(.plain)
+        .containerBackground(for: .widget) {
+            widgetBackground
+        }
+    }
+
+    private var tasbihContent: some View {
+        VStack(spacing: 4) {
             HStack(spacing: 5) {
                 Image(systemName: "circle.hexagongrid.fill")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(widgetCyan)
-                Text("Тасбих")
+                Text("ЯХЬЯ · ТАСБИХ")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(widgetCyan.opacity(0.9))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 2)
 
             ZStack {
                 Circle()
                     .stroke(widgetCyan.opacity(0.18), lineWidth: 5)
                 Circle()
-                    .trim(from: 0, to: progress)
+                    .trim(from: 0, to: values.progress)
                     .stroke(widgetCyan, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text("\(entry.count)")
-                    .font(.system(size: family == .systemSmall ? 30 : 40, weight: .bold, design: .rounded))
+                Text("\(values.shownCount)")
+                    .font(.system(size: family == .systemSmall ? 28 : 38, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(6)
             }
-            .frame(width: family == .systemSmall ? 86 : 100, height: family == .systemSmall ? 86 : 100)
+            .frame(width: family == .systemSmall ? 78 : 96, height: family == .systemSmall ? 78 : 96)
 
-            Spacer(minLength: 0)
-
-            Text("Цель \(entry.goal)")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.7))
+            Text(values.phrase)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(widgetCyan.opacity(0.9))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
+
+            if values.isChain {
+                HStack(spacing: 6) {
+                    ForEach(Array(tasbihChainTargets.enumerated()), id: \.offset) { index, target in
+                        Text("×\(target)")
+                            .font(.system(size: 10, weight: index == chainPhaseIndex ? .semibold : .regular))
+                            .foregroundStyle(index == chainPhaseIndex ? widgetCyan : .white.opacity(0.4))
+                    }
+                }
+            } else {
+                Text("Нажмите, чтобы считать")
+                    .font(.system(size: 10, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .widgetURL(URL(string: "adam://tasbih"))
-        .containerBackground(for: .widget) {
-            widgetBackground
-        }
+    }
+
+    private var chainPhaseIndex: Int {
+        if entry.count < 33 { return 0 }
+        if entry.count < 66 { return 1 }
+        return 2
     }
 }
 
@@ -455,8 +561,8 @@ struct TasbihWidget: Widget {
         StaticConfiguration(kind: kind, provider: TasbihWidgetProvider()) { entry in
             TasbihWidgetView(entry: entry)
         }
-        .configurationDisplayName("Тасбих")
-        .description("Текущий счёт зикра и цель. Нажатие открывает экран «Тасбих».")
+        .configurationDisplayName("Яхья — тасбих")
+        .description("Текущий зикр и счётчик. Нажатие на виджет увеличивает счёт.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -468,8 +574,8 @@ struct JarvisWidgetExtensionWidget: Widget {
         StaticConfiguration(kind: kind, provider: AdamWidgetProvider()) { entry in
             AdamWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Намаз и хадис")
-        .description("Обратный отсчёт до следующего намаза и хадис дня. Вид виджета выбирается в Адаме: Настройки → «Виджет на главном экране».")
+        .configurationDisplayName("Яхья — намаз")
+        .description("Ближайший намаз, его время и обратный отсчёт до него. Вид виджета выбирается в приложении: Настройки → «Виджет на главном экране».")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

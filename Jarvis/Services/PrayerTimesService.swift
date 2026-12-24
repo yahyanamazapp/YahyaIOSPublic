@@ -336,6 +336,37 @@ final class PrayerTimesService {
         }
     }
 
+    /// Применяет настройки, восстановленные из файла: город, время хадисов
+    /// и переключатели уведомлений. Заново строит расписание уведомлений.
+    func applyImportedSettings() async {
+        if let saved = UserDefaults.standard.string(forKey: Self.cityKey),
+           let found = PrayerCity.all.first(where: { $0.id == saved }),
+           found.id != city.id {
+            city = found
+            schedule = []
+            todayTimes = []
+            status = "Загружаю время намаза…"
+        }
+
+        if let data = UserDefaults.standard.data(forKey: Self.hadithSlotsKey),
+           let saved = try? JSONDecoder().decode([HadithTimeSlot].self, from: data) {
+            hadithSlots = saved
+        }
+
+        let defaults = UserDefaults.standard
+        prayerNotificationsEnabled = defaults.object(forKey: Self.prayerEnabledKey) == nil
+            ? true : defaults.bool(forKey: Self.prayerEnabledKey)
+        fastingRemindersEnabled = defaults.object(forKey: Self.fastingRemindersKey) == nil
+            ? true : defaults.bool(forKey: Self.fastingRemindersKey)
+        advanceRemindersEnabled = defaults.object(forKey: Self.advanceRemindersKey) == nil
+            ? true : defaults.bool(forKey: Self.advanceRemindersKey)
+        fridayRemindersEnabled = defaults.object(forKey: Self.fridayRemindersKey) == nil
+            ? true : defaults.bool(forKey: Self.fridayRemindersKey)
+        favoritesOnlyHadiths = defaults.bool(forKey: Self.favoritesOnlyKey)
+
+        await refresh()
+    }
+
     // MARK: - Refresh
 
     func refresh() async {

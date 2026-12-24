@@ -65,6 +65,12 @@ final class DuaFavoritesStore {
         save()
     }
 
+    /// Заменить избранные дуа целиком (например, при импорте из файла).
+    func replaceAll(_ ids: Set<String>) {
+        favorites = ids
+        save()
+    }
+
     private func save() {
         UserDefaults.standard.set(Array(favorites), forKey: Self.key)
     }

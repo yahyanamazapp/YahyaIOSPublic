@@ -18,16 +18,21 @@ struct TasbihView: View {
         Lang.tr(lang, ru, kk, uz)
     }
 
-    private static let phrases = ["Субхана-Ллах", "Альхамдулиллях", "Аллаху Акбар"]
-
-    private var progress: Double {
-        guard goal > 0 else { return 0 }
-        return min(1, Double(count) / Double(goal))
+    private var isChain: Bool {
+        TasbihRules.isChain(goal: goal)
     }
 
-    /// Надпись меняется каждые 33 нажатия.
+    private var progress: Double {
+        TasbihRules.progress(count: count, goal: goal)
+    }
+
+    /// Надпись меняется каждые 33 нажатия, а в режиме «После намаза» — по фазам 33 / 33 / 34.
     private var phrase: String {
-        Self.phrases[(count / 33) % Self.phrases.count]
+        TasbihRules.phrase(count: count, goal: goal)
+    }
+
+    private var shownCount: Int {
+        TasbihRules.shownCount(count: count, goal: goal)
     }
 
     var body: some View {
@@ -71,7 +76,12 @@ struct TasbihView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            WidgetBridge.updateTasbih(count: count, goal: goal)
+            if let synced = WidgetBridge.pullTasbihFromWidget() {
+                if count != synced.count { count = synced.count }
+                if goal != synced.goal { goal = synced.goal }
+            } else {
+                WidgetBridge.updateTasbih(count: count, goal: goal)
+            }
         }
         .onChange(of: count) { _, newValue in
             WidgetBridge.updateTasbih(count: newValue, goal: goal)
@@ -85,7 +95,7 @@ struct TasbihView: View {
 
     private var counter: some View {
         Button {
-            count += 1
+            count = TasbihRules.next(count: count, goal: goal)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             ZStack {
@@ -99,7 +109,7 @@ struct TasbihView: View {
                     .animation(.easeInOut(duration: 0.2), value: progress)
 
                 VStack(spacing: 4) {
-                    Text("\(count)")
+                    Text("\(shownCount)")
                         .font(.system(size: 64, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
@@ -109,6 +119,19 @@ struct TasbihView: View {
                     Text(phrase)
                         .font(.footnote)
                         .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+
+                    if isChain {
+                        HStack(spacing: 8) {
+                            ForEach(Array(TasbihRules.chainTargets.enumerated()), id: \.offset) { index, target in
+                                Text("×\(target)")
+                                    .font(.caption2.weight(index == phaseIndex ? .semibold : .regular))
+                                    .foregroundStyle(
+                                        index == phaseIndex ? Color.jarvisCyan : Color.white.opacity(0.4)
+                                    )
+                            }
+                        }
+                        .padding(.top, 2)
+                    }
                 }
                 .padding(.horizontal, 30)
             }
@@ -119,14 +142,41 @@ struct TasbihView: View {
         .accessibilityLabel(t("Счётчик зикра", "Зикр санагычы", "Zikr hisoblagichi"))
     }
 
+    private var phaseIndex: Int {
+        TasbihRules.phaseIndex(count: count)
+    }
+
     // MARK: - Goal
 
     private var goalButtons: some View {
-        HStack(spacing: 12) {
-            goalButton(33)
-            goalButton(99)
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                goalButton(33)
+                goalButton(99)
+            }
+            chainButton
         }
         .padding(.horizontal, 32)
+    }
+
+    private var chainButton: some View {
+        Button {
+            goal = TasbihRules.chainGoal
+            count = 0
+        } label: {
+            Text(t(
+                "После намаза · 33 / 33 / 34",
+                "Намаздан кейін · 33 / 33 / 34",
+                "Namozdan keyin · 33 / 33 / 34"
+            ))
+                .font(.subheadline.weight(isChain ? .semibold : .regular))
+                .foregroundStyle(isChain ? Color.jarvisBackground : Color.white.opacity(0.85))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(isChain ? Color.jarvisCyan : Color.jarvisPanel, in: Capsule())
+                .overlay(Capsule().stroke(Color.jarvisCyan.opacity(isChain ? 0 : 0.25), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private func goalButton(_ value: Int) -> some View {
