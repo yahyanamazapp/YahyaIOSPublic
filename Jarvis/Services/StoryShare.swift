@@ -160,6 +160,18 @@ enum StoryShare {
     }
 
     private static func drawHeader() {
+        if let logo = UIImage(named: "yahya_logo") {
+            logo.draw(in: CGRect(x: 390, y: 58, width: 300, height: 300))
+            drawCentered(
+                "намаз · хадисы · дуа · тасбих",
+                y: 372,
+                font: .systemFont(ofSize: 22, weight: .regular),
+                color: gold,
+                kern: 1.2,
+                height: 34
+            )
+            return
+        }
         motifImage().draw(in: CGRect(x: 409, y: 109, width: 210, height: 154))
 
         let titleBase = UIFont.systemFont(ofSize: 86, weight: .bold)
