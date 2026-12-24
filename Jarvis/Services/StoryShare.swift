@@ -388,25 +388,7 @@ enum StoryShare {
     // MARK: - Sharing
 
     static func share(image: UIImage, fallbackText: String) {
-        guard let png = image.pngData() else {
-            presentShareSheet(items: [fallbackText])
-            return
-        }
-        let items: [[String: Any]] = [
-            ["com.instagram.sharedSticker.backgroundImage": png],
-        ]
-        UIPasteboard.general.setItems(items, options: [.expirationDate: Date().addingTimeInterval(300)])
-        if let url = URL(string: "instagram-stories://share") {
-            UIApplication.shared.open(url, options: [:]) { success in
-                if !success {
-                    Task { @MainActor in
-                        presentShareSheet(items: [image, fallbackText])
-                    }
-                }
-            }
-        } else {
-            presentShareSheet(items: [image, fallbackText])
-        }
+        presentShareSheet(items: [image, fallbackText])
     }
 
     private static func presentShareSheet(items: [Any]) {
