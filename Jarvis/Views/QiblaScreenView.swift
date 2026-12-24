@@ -153,6 +153,12 @@ struct QiblaScreenView: View {
         return result
     }
 
+    private func routeURL(city: PrayerCity, mosque: CentralMosqueInfo) -> URL? {
+        let query = mosque.address + ", " + city.name
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        return URL(string: "https://maps.google.com/?q=" + encoded)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -207,6 +213,16 @@ struct QiblaScreenView: View {
                                 Text("\(city.name), \(mosque.address)")
                                     .font(.footnote)
                                     .foregroundStyle(.white.opacity(0.75))
+                                if let url = routeURL(city: city, mosque: mosque) {
+                                    Link(destination: url) {
+                                        Text(t("Маршрут", "Бағыт", "Yoʻnalish"))
+                                            .font(.footnote.weight(.semibold))
+                                            .foregroundStyle(Color.jarvisBackground)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .background(Color.jarvisCyan, in: Capsule())
+                                    }
+                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
