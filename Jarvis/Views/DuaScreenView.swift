@@ -29,7 +29,7 @@ struct DuaScreenView: View {
             .map(String.init)
         guard !words.isEmpty else { return list }
         return list.filter { dua in
-            let haystack = normalized("\(dua.arabic) \(dua.translation) \(dua.source)")
+            let haystack = normalized("\(dua.arabic) \(dua.transcription ?? "") \(dua.translation) \(dua.source)")
             return words.allSatisfy { haystack.contains($0) }
         }
     }
@@ -149,7 +149,13 @@ struct DuaScreenView: View {
 
     private func duaCard(_ dua: Dua) -> some View {
         let liked = DuaFavoritesStore.shared.isFavorite(dua.id)
-        let shareText = "\(dua.arabic)\n\n\(dua.translation)\n\n\(dua.source)"
+        var shareParts = [dua.arabic]
+        if let transcription = dua.transcription, !transcription.isEmpty {
+            shareParts.append(transcription)
+        }
+        shareParts.append(dua.translation)
+        shareParts.append(dua.source)
+        let shareText = shareParts.joined(separator: "\n\n")
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(dua.arabic)
@@ -158,6 +164,25 @@ struct DuaScreenView: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let transcription = dua.transcription, !transcription.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(t("Как читать", "Қалай оқу", "Qanday o‘qish").uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(Color.jarvisCyan.opacity(0.75))
+                    Text(transcription)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.88))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(
+                    Color.jarvisCyan.opacity(0.06),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+            }
 
             OrnamentDivider()
                 .frame(maxWidth: .infinity)

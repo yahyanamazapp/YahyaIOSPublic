@@ -11,6 +11,7 @@ import Observation
 struct Dua: Identifiable, Codable, Hashable {
     let id: String
     let arabic: String
+    let transcription: String?
     let translation: String
     let source: String
 }
