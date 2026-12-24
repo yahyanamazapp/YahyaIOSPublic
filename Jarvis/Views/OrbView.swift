@@ -2,7 +2,7 @@
 //  OrbView.swift
 //  Jarvis
 //
-//  The glowing core of Адам. It spins while listening, wakes up for a
+//  The glowing core of Яхья. It spins while listening, wakes up for a
 //  command and pulses with your voice.
 //
 
@@ -199,7 +199,7 @@ struct OrbView: View {
 }
 
 extension Color {
-    /// Глубокий изумруд ночи — фон Адама.
+    /// Глубокий изумруд ночи — фон Яхьи.
     static let jarvisBackground = Color(red: 0.02, green: 0.082, blue: 0.059)
     /// Тёмно-изумрудные панели и карточки.
     static let jarvisPanel = Color(red: 0.051, green: 0.145, blue: 0.106)

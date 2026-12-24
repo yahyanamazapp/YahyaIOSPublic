@@ -2,7 +2,7 @@
 //  JarvisSpeaker.swift
 //  Jarvis
 //
-//  Speaks Адам's answers aloud. Uses its own playback audio session,
+//  Speaks Яхья's answers aloud. Uses its own playback audio session,
 //  so the voice is heard even while the microphone was listening before.
 //
 

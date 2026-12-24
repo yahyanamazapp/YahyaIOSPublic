@@ -66,16 +66,16 @@ struct AboutView: View {
                                     .foregroundStyle(Color.jarvisCyan)
                                     .rotationEffect(.degrees(-20))
                             }
-                            Text(t("Адам", "Адам", "Adam"))
+                            Text(t("Яхья", "Яхья", "Yahya"))
                                 .font(.title2.weight(.semibold))
                                 .foregroundStyle(.white)
                             Text("\(t("Версия", "Нұсқа", "Versiya")) \(versionText)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(Color.jarvisCyan)
                             Text(t(
-                                "Адам — мусульманский голосовой помощник: намаз, хадисы, тасбих, погода, умный дом и ИИ-ответы.",
-                                "Адам — мұсылман дауыстық көмекшісі: намаз, хадистер, тасбих, ауа райы, ақылды үй және ЖИ жауаптары.",
-                                "Adam — musulmon ovozli yordamchisi: namoz, hadislar, tasbih, ob-havo, aqlli uy va AI javoblari."
+                                "Яхья — мусульманский голосовой помощник: намаз, хадисы, тасбих, погода, умный дом и ИИ-ответы.",
+                                "Яхья — мұсылман дауыстық көмекшісі: намаз, хадистер, тасбих, ауа райы, ақылды үй және ЖИ жауаптары.",
+                                "Yahya — musulmon ovozli yordamchisi: namoz, hadislar, tasbih, ob-havo, aqlli uy va AI javoblari."
                             ))
                                 .font(.subheadline)
                                 .foregroundStyle(.white.opacity(0.75))
@@ -118,9 +118,9 @@ struct AboutView: View {
                                 .foregroundStyle(Color.jarvisCyan)
                             Text(sponsorNames.isEmpty
                                 ? t(
-                                    "Спасибо всем, кто поддерживает Адама!",
-                                    "Адамды қолдайтындардың барлығына рақмет!",
-                                    "Adamni qoʻllab-quvvatlagan barchaga rahmat!"
+                                    "Спасибо всем, кто поддерживает Яхью!",
+                                    "Яхьяды қолдайтындардың барлығына рақмет!",
+                                    "Yahyani qoʻllab-quvvatlagan barchaga rahmat!"
                                 )
                                 : sponsorNames)
                                 .font(.subheadline.weight(.semibold))
@@ -141,7 +141,7 @@ struct AboutView: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .navigationTitle(t("О Адаме", "Адам туралы", "Adam haqida"))
+            .navigationTitle(t("О Яхье", "Яхья туралы", "Yahya haqida"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

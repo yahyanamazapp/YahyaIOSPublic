@@ -2,7 +2,7 @@
 //  StoryShare.swift
 //  Jarvis
 //
-//  Картинка для сторис Инстаграма: сверху «Адам» с описанием, снизу дуа или хадис с транскрипцией.
+//  Картинка для сторис Инстаграма: сверху «Яхья» с описанием, снизу дуа или хадис с транскрипцией.
 //
 
 import UIKit
@@ -165,7 +165,7 @@ enum StoryShare {
         let titleBase = UIFont.systemFont(ofSize: 86, weight: .bold)
         let titleDescriptor = titleBase.fontDescriptor.withDesign(.serif) ?? titleBase.fontDescriptor
         let titleFont = UIFont(descriptor: titleDescriptor, size: 86)
-        drawCentered("АДАМ", y: 254, font: titleFont, color: gold, kern: 13, height: 112)
+        drawCentered("ЯХЬЯ", y: 254, font: titleFont, color: gold, kern: 13, height: 112)
 
         drawCentered(
             "МУСУЛЬМАНСКИЙ ПОМОЩНИК",
@@ -187,7 +187,7 @@ enum StoryShare {
 
     private static func drawFooter() {
         drawCentered(
-            "@adam.namaz",
+            "@yahya.namaz",
             y: 1704,
             font: .systemFont(ofSize: 28, weight: .semibold),
             color: gold,

@@ -20,7 +20,7 @@ enum WidgetBridge {
     private static let tasbihGoalKey = "widget.tasbihGoal"
     private static let tasbihWidgetKind = "com.organizationName.Jarvis.jarviswidgetextension.tasbih"
 
-    /// Вид виджета «Адам» на главном экране.
+    /// Вид виджета «Яхья» на главном экране.
     enum HomeWidgetKind: String, CaseIterable, Identifiable {
         case prayer = "prayer"
         case iftar = "iftar"

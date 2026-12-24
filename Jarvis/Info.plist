@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Адам</string>
+	<string>Яхья</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -55,9 +55,9 @@
 		</dict>
 	</array>
 	<key>NSHomeKitUsageDescription</key>
-	<string>Адам включает и выключает свет и другие устройства, запускает сцены и показывает список устройств вашего дома.</string>
+	<string>Яхья включает и выключает свет и другие устройства, запускает сцены и показывает список устройств вашего дома.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Адам использует геолокацию, чтобы узнать погоду в вашем городе и определить сторону киблы по компасу.</string>
+	<string>Яхья использует геолокацию, чтобы узнать погоду в вашем городе и определить сторону киблы по компасу.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Jarvis слушает микрофон, чтобы услышать своё имя и ваши команды.</string>
 	<key>NSRemindersUsageDescription</key>

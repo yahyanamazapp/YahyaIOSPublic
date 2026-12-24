@@ -40,7 +40,7 @@ struct DonateView: View {
                         }
                         .padding(.top, 10)
 
-                        Text(t("Поддержать Адама", "Адамды колдоо", "Adamni qoʻllab-quvvatlash"))
+                        Text(t("Поддержать Яхью", "Яхьяны қолдау", "Yahyani qoʻllab-quvvatlash"))
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(.white)
 

@@ -121,7 +121,7 @@ struct ContentView: View {
             await PrayerTimesService.shared.refresh()
         }
         .onOpenURL { url in
-            // Нажатие на виджет открывает свою часть Адама:
+            // Нажатие на виджет открывает свою часть Яхьи:
             // «Намаз и хадис» — экран намаза, «Ифтар и сухур» и
             // «Время намаза» — времена намаза на сегодня.
             guard url.scheme == "adam" else { return }
@@ -155,7 +155,7 @@ struct ContentView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.jarvisCyan)
                     .rotationEffect(.degrees(-20))
-                Text("АДАМ")
+                Text("ЯХЬЯ")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .tracking(4)
                     .foregroundStyle(Color.jarvisCyan.opacity(0.9))
@@ -199,9 +199,9 @@ struct ContentView: View {
                                 .frame(width: 130)
 
                             Text(t(
-                                "Позовите меня по имени и скажите команду.\nНапример: «Адам, открой настройки».",
-                                "Мені атымен шақырып, команда айтыңыз.\nМысалы: «Адам, открой настройки».",
-                                "Meni ismim bilan chaqirib, buyruq ayting.\nMasalan: «Адам, открой настройки»."
+                                "Позовите меня по имени и скажите команду.\nНапример: «Яхья, открой настройки».",
+                                "Мені атымен шақырып, команда айтыңыз.\nМысалы: «Яхья, открой настройки».",
+                                "Meni ismim bilan chaqirib, buyruq ayting.\nMasalan: «Яхья, открой настройки»."
                             ))
                                 .font(.footnote)
                                 .foregroundStyle(.white.opacity(0.45))

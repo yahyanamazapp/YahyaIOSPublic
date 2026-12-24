@@ -349,22 +349,14 @@ struct QiblaScreenView: View {
                     .offset(y: -128)
                     .rotationEffect(.degrees(Double(index) * 10))
             }
-            Text("С")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Color.jarvisCyan)
-                .offset(y: -98)
-            Text("Ю")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .offset(y: 98)
-            Text("В")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .offset(x: 100)
-            Text("З")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .offset(x: -100)
+            ForEach(0..<12, id: \.self) { index in
+                let deg = index * 30
+                Text("\(deg)")
+                    .font(.system(size: deg % 90 == 0 ? 15 : 12, weight: deg % 90 == 0 ? .bold : .regular))
+                    .foregroundStyle(deg % 90 == 0 ? Color.jarvisCyan : Color.white.opacity(0.55))
+                    .offset(y: -88)
+                    .rotationEffect(.degrees(Double(deg)))
+            }
         }
     }
 }

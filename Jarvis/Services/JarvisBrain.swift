@@ -237,11 +237,11 @@ final class JarvisBrain {
             return JarvisReply(text: "Wa alaykum assalam wa rahmatullah!")
         }
         if text == "hello" || text.hasPrefix("hello ") || text == "hi" || text.hasPrefix("hi ")
-            || text == "hey" || text.hasPrefix("hey adam") {
+            || text == "hey" || text.hasPrefix("hey yahya") {
             return JarvisReply(text: "Assalamu alaykum! How can I help?")
         }
         if text.contains("who are you") || text.contains("your name") {
-            return JarvisReply(text: "I am Adam, your Muslim voice assistant. I remind you about prayer times, send you hadiths from Sahih al-Bukhari and help with your phone.")
+            return JarvisReply(text: "I am Yahya, your Muslim voice assistant. I remind you about prayer times, send you hadiths from Sahih al-Bukhari and help with your phone.")
         }
         if text.contains("thank") {
             return JarvisReply(text: "Alhamdulillah. You're welcome.")
@@ -421,7 +421,7 @@ final class JarvisBrain {
             } else if let number = number(in: text) {
                 value = min(max(number / 100.0, 0.0), 1.0)
             } else {
-                return JarvisReply(text: "Say, for example: «Adam, brightness up» or «Adam, brightness 50 percent».")
+                return JarvisReply(text: "Say, for example: «Yahya, brightness up» or «Yahya, brightness 50 percent».")
             }
             screen.brightness = value
             return JarvisReply(text: "Brightness is \(Int((value * 100).rounded())) percent.")
@@ -430,18 +430,18 @@ final class JarvisBrain {
         // Таймер и напоминания
         if text.contains("remind") || text.contains("reminder") {
             guard let seconds = delay(in: text) else {
-                return JarvisReply(text: "For how long? Say, for example: «Adam, remind me in 10 minutes to call mom».")
+                return JarvisReply(text: "For how long? Say, for example: «Yahya, remind me in 10 minutes to call mom».")
             }
             var body = "Reminder"
             if let range = text.range(of: " to ") {
                 let tail = String(text[range.upperBound...]).trimmingCharacters(in: .whitespaces)
                 if !tail.isEmpty { body = "Reminder: \(tail)" }
             }
-            return await notify(after: seconds, title: "Adam", body: body, success: "I will remind you in \(Self.englishDuration(seconds)).")
+            return await notify(after: seconds, title: "Yahya", body: body, success: "I will remind you in \(Self.englishDuration(seconds)).")
         }
         if text.contains("timer") {
             guard let seconds = delay(in: text) else {
-                return JarvisReply(text: "For what time should I set the timer? For example: «Adam, timer for 5 minutes».")
+                return JarvisReply(text: "For what time should I set the timer? For example: «Yahya, timer for 5 minutes».")
             }
             return await notify(after: seconds, title: "Timer", body: "Time is up.", success: "Timer for \(Self.englishDuration(seconds)) is set.")
         }
@@ -474,17 +474,17 @@ final class JarvisBrain {
         let exact: [String: String] = [
             "Слушаю.": "Listening.",
             "Хорошо, отменяю встречу.": "Okay, cancelling the meeting.",
-            "Кому позвонить? Скажите: «Адам, позвони маме».": "Who should I call? Say: «Adam, call mom».",
+            "Кому позвонить? Скажите: «Яхья, позвони маме».": "Who should I call? Say: «Yahya, call mom».",
             "Набираю номер.": "Dialling.",
             "Нет доступа к контактам. Включите его в Настройках.": "No access to contacts. Allow it in Settings.",
             "Не получилось набрать номер.": "Could not dial the number.",
             "Не получилось посмотреть контакты.": "Could not read the contacts.",
-            "Какое приложение открыть? Например: «Адам, открой настройки».": "Which app should I open? For example: «Adam, open settings».",
+            "Какое приложение открыть? Например: «Яхья, открой настройки».": "Which app should I open? For example: «Yahya, open settings».",
             "Открываю Настройки.": "Opening Settings.",
             "Открываю тасбих.": "Opening tasbih.",
             "Календарь недоступен.": "The calendar is not available.",
             "Напоминания недоступны.": "Reminders are not available.",
-            "Не понял команду. Скажите «Адам, что ты умеешь», и я перечислю, что могу.": "I didn't understand the command. Say «Adam, what can you do», and I will list what I can.",
+            "Не понял команду. Скажите «Яхья, что ты умеешь», и я перечислю, что могу.": "I didn't understand the command. Say «Yahya, what can you do», and I will list what I can.",
         ]
         if let value = exact[text] { return value }
 
@@ -940,7 +940,7 @@ final class JarvisBrain {
     /// Anything that is not a built-in command goes to the language model,
     /// when smart replies are on and a key is in the keychain.
     private func freeform(_ text: String, smartReplies: Bool) async -> JarvisReply {
-        let hint = "Не понял команду. Скажите «Адам, что ты умеешь», и я перечислю, что могу."
+        let hint = "Не понял команду. Скажите «Яхья, что ты умеешь», и я перечислю, что могу."
         guard smartReplies else {
             return JarvisReply(text: hint)
         }
@@ -1116,7 +1116,7 @@ final class JarvisBrain {
 
     private func smallTalk(_ text: String) -> JarvisReply? {
         if text.contains("кто ты") || text.contains("как тебя зовут") || text.contains("who are you") {
-            return JarvisReply(text: "Я Адам — твой мусульманский голосовой помощник. Напоминаю о намазе по времени Назрани, присылаю хадисы из «Сахих аль-Бухари» и помогаю с телефоном.")
+            return JarvisReply(text: "Я Яхья — твой мусульманский голосовой помощник. Напоминаю о намазе по времени Назрани, присылаю хадисы из «Сахих аль-Бухари» и помогаю с телефоном.")
         }
         if text.contains("что ты умеешь") || text.contains("помощь") || text.contains("команды") || text.contains("help") {
             return JarvisReply(
@@ -1141,7 +1141,7 @@ final class JarvisBrain {
             return JarvisReply(text: "Алхамдулиллях, всё в порядке. Спасибо, что спросил.")
         }
         if text.contains("пока") && text.split(separator: " ").count <= 3 {
-            return JarvisReply(text: "Всегда рад помочь. Зови по имени — Адам.")
+            return JarvisReply(text: "Всегда рад помочь. Зови по имени — Яхья.")
         }
         return nil
     }
@@ -1244,7 +1244,7 @@ final class JarvisBrain {
 
         let title = rest(after: ["напомни", "напоминание", "запомни", "remind", "мне", "что", "надо", "нужно", "о том что"], in: text)
         guard !title.isEmpty else {
-            return JarvisReply(text: "Что напомнить? Скажите: «Адам, напомни позвонить маме».")
+            return JarvisReply(text: "Что напомнить? Скажите: «Яхья, напомни позвонить маме».")
         }
 
         let store = EKEventStore()
@@ -1272,7 +1272,7 @@ final class JarvisBrain {
         }
         let body = rest(after: ["напомни", "напомнить", "remind", "мне"], in: text)
         let cleanedBody = body.isEmpty ? "Напоминаю" : body
-        return await notify(after: delay, title: "Адам", body: cleanedBody, success: "Напомню через \(Self.durationText(delay)).")
+        return await notify(after: delay, title: "Яхья", body: cleanedBody, success: "Напомню через \(Self.durationText(delay)).")
     }
 
     // MARK: - Timer
@@ -1313,7 +1313,7 @@ final class JarvisBrain {
 
         let target = rest(after: ["позвони", "набери", "call", "номеру", "номер", "контакту"], in: text)
         guard !target.isEmpty else {
-            return JarvisReply(text: "Кому позвонить? Скажите: «Адам, позвони маме».")
+            return JarvisReply(text: "Кому позвонить? Скажите: «Яхья, позвони маме».")
         }
 
         // A phone number, written in digits.
@@ -1427,7 +1427,7 @@ final class JarvisBrain {
 
         let name = rest(after: ["открой", "запусти", "приложение", "open", "app"], in: text)
         guard !name.isEmpty else {
-            return JarvisReply(text: "Какое приложение открыть? Например: «Адам, открой настройки».")
+            return JarvisReply(text: "Какое приложение открыть? Например: «Яхья, открой настройки».")
         }
 
         // Switch the phone to silent? No, but "настройки" is the most useful.
@@ -1474,7 +1474,7 @@ final class JarvisBrain {
 
         let name = rest(after: ["выполни", "запусти", "команду", "команда", "сценарий", "shortcut", "run", "названием", "под названием"], in: text)
         guard !name.isEmpty else {
-            return JarvisReply(text: "Какую команду выполнить? Скажите: «Адам, выполни команду Домой».")
+            return JarvisReply(text: "Какую команду выполнить? Скажите: «Яхья, выполни команду Домой».")
         }
 
         var components = URLComponents(string: "shortcuts://run-shortcut")
@@ -1493,7 +1493,7 @@ final class JarvisBrain {
         if let prefix = searchPrefixes.first(where: { text.hasPrefix($0) }) {
             let query = rest(after: [prefix, "в интернете", "в гугле", "в Google"], in: text)
             guard !query.isEmpty else {
-                return JarvisReply(text: "Что найти? Скажите: «Адам, найди погоду на завтра».")
+                return JarvisReply(text: "Что найти? Скажите: «Яхья, найди погоду на завтра».")
             }
             if let url = URL(string: "https://www.google.com/search?q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query)") {
                 await open(url)

@@ -77,10 +77,10 @@ final class JarvisViewModel {
     private var awakeTimer: Timer?
     /// Микрофон был выключен на время речи и его нужно вернуть.
     private var resumeListeningAfterSpeech = false
-    /// Последний ответ Адама, чтобы уметь его повторить.
+    /// Последний ответ Яхьяа, чтобы уметь его повторить.
     private var lastReply: JarvisReply?
 
-    static let wakeWords = ["а дам", "адам", "adam", "hey adam"]
+    static let wakeWords = ["я хья", "яхья", "yahya", "hey yahya"]
     private static let voiceRepliesKey = "JarvisVoiceReplies"
     private static let smartRepliesKey = "JarvisSmartReplies"
 
@@ -144,9 +144,9 @@ final class JarvisViewModel {
         if listener.isStarting { return Lang.tr("Включаю микрофон…", "Микрофон қосылып жатыр…", "Mikrofon yoqilmoqda…") }
         if isSpeaking { return Lang.tr("Говорю…", "Айтып жатырмын…", "Aytmoqdaman…") }
         if let error = listener.errorMessage, !listener.isListening { return error }
-        if !listener.isListening { return Lang.tr("Нажмите на кнопку — я слушаю «Адам»", "Түймені басыңыз — мен «Адам» дегенді тыңдаймын", "Tugmani bosing — men «Adam» deb eshitaman") }
+        if !listener.isListening { return Lang.tr("Нажмите на кнопку — я слушаю «Яхья»", "Түймені басыңыз — мен «Яхья» дегенді тыңдаймын", "Tugmani bosing — men «Yahya» deb eshitaman") }
         if isAwake { return Lang.tr("Слушаю команду…", "Команданы тыңдап тұрмын…", "Buyruqni tinglayapman…") }
-        return Lang.tr("Скажите «Адам»", "«Адам» деңіз", "«Adam» deng")
+        return Lang.tr("Скажите «Яхья»", "«Яхья» деңіз", "«Yahya» deng")
     }
 
     // MARK: - Wake word
@@ -156,7 +156,7 @@ final class JarvisViewModel {
         guard !text.isEmpty else { return }
 
         if let range = wakeRange(in: text) {
-            // "Адам" on its own, or followed by the command straight away.
+            // "Яхья" on its own, or followed by the command straight away.
             let command = String(text[range.upperBound...]).trimmingCharacters(in: .whitespaces)
             if command.isEmpty {
                 setAwake(true)
@@ -300,7 +300,7 @@ final class JarvisViewModel {
         return words.dropFirst().allSatisfy { Self.repeatTails.contains($0) }
     }
 
-    /// «Адам, повтори» — ещё раз озвучивает и показывает последний ответ.
+    /// «Яхья, повтори» — ещё раз озвучивает и показывает последний ответ.
     private func repeatLastReply() {
         guard let reply = lastReply else {
             let text = Lang.tr(
@@ -329,7 +329,7 @@ final class JarvisViewModel {
 
     private func speak(_ text: String) {
         guard voiceReplies else { return }
-        // Пока Адам говорит, микрофон выключен: голос не попадает в распознавание
+        // Пока Яхья говорит, микрофон выключен: голос не попадает в распознавание
         // и не мешает ему, а после ответа слух возвращается сам.
         if listener.isListening {
             listener.stop()

@@ -65,9 +65,9 @@ struct SettingsView: View {
                             .buttonStyle(.plain)
                         }
                         Text(t(
-                            "Язык надписей в приложении. Голосовые команды и ответы Адама пока звучат по-русски.",
-                            "Қолданбадағы жазулардың тілі. Дауыстық командалар мен Адамның жауаптары әзірге орысша.",
-                            "Ilovadagi yozuvlar tili. Ovozli buyruqlar va Adamning javoblari hozircha rus tilida."
+                            "Язык надписей в приложении. Голосовые команды и ответы Яхьи пока звучат по-русски.",
+                            "Қолданбадағы жазулардың тілі. Дауыстық командалар мен Яхьяның жауаптары әзірге орысша.",
+                            "Ilovadagi yozuvlar tili. Ovozli buyruqlar va Yahyaning javoblari hozircha rus tilida."
                         ))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -79,9 +79,9 @@ struct SettingsView: View {
                                 Text(t("Отвечать голосом", "Дауыспен жауап беру", "Ovoz bilan javob berish"))
                                     .foregroundStyle(.white)
                                 Text(t(
-                                    "Адам проговаривает ответы вслух.",
-                                    "Адам жауаптарын дауыстап айтады.",
-                                    "Adam javoblarini ovoz chiqarib aytadi."
+                                    "Яхья проговаривает ответы вслух.",
+                                    "Яхья жауаптарын дауыстап айтады.",
+                                    "Yahya javoblarini ovoz chiqarib aytadi."
                                 ))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -92,7 +92,7 @@ struct SettingsView: View {
                         Divider().overlay(Color.jarvisCyan.opacity(0.08))
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(t("Голос Адама", "Адамның дауысы", "Adamning ovozi"))
+                            Text(t("Голос Яхьи", "Яхьяның дауысы", "Yahyaning ovozi"))
                                 .font(.subheadline)
                                 .foregroundStyle(.white)
 
@@ -138,9 +138,9 @@ struct SettingsView: View {
                                 talkLanguageButton(.english)
                             }
                             Text(t(
-                                "На этом языке Адам слушает голос, отвечает и присылает уведомления. Имя всегда «Адам» / «Adam».",
-                                "Осы тілде Адам дауысты тыңдап, жауап береді және хабарламалар жібереді. Аты әрқашан «Адам» / «Adam».",
-                                "Shu tilda Adam ovozni tinglaydi, javob beradi va bildirishnomalar yuboradi. Ismi doim «Адам» / «Adam»."
+                                "На этом языке Яхья слушает голос, отвечает и присылает уведомления. Имя всегда «Яхья» / «Yahya».",
+                                "Осы тілде Яхья дауысты тыңдап, жауап береді және хабарламалар жібереді. Аты әрқашан «Яхья» / «Yahya».",
+                                "Shu tilda Yahya ovozni tinglaydi, javob beradi va bildirishnomalar yuboradi. Ismi doim «Яхья» / «Yahya»."
                             ))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -153,9 +153,9 @@ struct SettingsView: View {
                                 Text(t("Умные ответы", "Ақылды жауаптар", "Aqlli javoblar"))
                                     .foregroundStyle(.white)
                                 Text(t(
-                                    "Не встроенную команду Адам отправляет языковой модели и озвучивает её ответ.",
-                                    "Кірістірілген команда болмаса, Адам оны тілдік модельге жіберіп, жауабын дауыстап айтады.",
-                                    "Oʻrnatilgan buyruq boʻlmasa, Adam uni til modeliga yuborib, javobini ovoz chiqarib aytadi."
+                                    "Не встроенную команду Яхья отправляет языковой модели и озвучивает её ответ.",
+                                    "Кірістірілген команда болмаса, Яхья оны тілдік модельге жіберіп, жауабын дауыстап айтады.",
+                                    "Oʻrnatilgan buyruq boʻlmasa, Yahya uni til modeliga yuborib, javobini ovoz chiqarib aytadi."
                                 ))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -165,14 +165,14 @@ struct SettingsView: View {
 
                         Text(hasAIKey
                             ? t(
-                                "Ключ ИИ сохранён: Адам отвечает на любые вопросы.",
-                                "ЖИ кілті сақталған: Адам кез келген сұраққа жауап береді.",
-                                "AI kaliti saqlangan: Adam har qanday savolga javob beradi."
+                                "Ключ ИИ сохранён: Яхья отвечает на любые вопросы.",
+                                "ЖИ кілті сақталған: Яхья кез келген сұраққа жауап береді.",
+                                "AI kaliti saqlangan: Yahya har qanday savolga javob beradi."
                             )
                             : t(
-                                "Ключ ИИ не задан — без него Адам отвечает только на встроенные команды. Ключ OpenAI можно создать на platform.openai.com/api-keys и ввести в приложении.",
-                                "ЖИ кілті енгізілмеген — онсыз Адам тек кірістірілген командаларға жауап береді. OpenAI кілтін platform.openai.com/api-keys сайтында жасап, қолданбаға енгізуге болады.",
-                                "AI kaliti kiritilmagan — usiz Adam faqat oʻrnatilgan buyruqlarga javob beradi. OpenAI kalitini platform.openai.com/api-keys saytida yaratib, ilovaga kiritish mumkin."
+                                "Ключ ИИ не задан — без него Яхья отвечает только на встроенные команды. Ключ OpenAI можно создать на platform.openai.com/api-keys и ввести в приложении.",
+                                "ЖИ кілті енгізілмеген — онсыз Яхья тек кірістірілген командаларға жауап береді. OpenAI кілтін platform.openai.com/api-keys сайтында жасап, қолданбаға енгізуге болады.",
+                                "AI kaliti kiritilmagan — usiz Yahya faqat oʻrnatilgan buyruqlarga javob beradi. OpenAI kalitini platform.openai.com/api-keys saytida yaratib, ilovaga kiritish mumkin."
                             ))
                             .font(.caption)
                             .foregroundStyle(hasAIKey ? Color.secondary : Color.orange)
@@ -361,9 +361,9 @@ struct SettingsView: View {
                             widgetKindRow(kind)
                         }
                         Text(t(
-                            "Виджет «Адам» на главном экране показывает выбранный вид. Обновляется сам по расписанию намаза, а нажатие открывает нужный экран.",
-                            "Башкы экрандагы «Адам» виджеті таңдалған түрді көрсетеді. Намаз кестесі бойынша өзі жаңарады, ал басу қажетті экранды ашады.",
-                            "Bosh ekrandagi «Adam» vidjeti tanlangan turni koʻrsatadi. Namoz jadvali boʻyicha oʻzi yangilanadi, bosilganda esa kerakli ekranni ochadi."
+                            "Виджет «Яхья» на главном экране показывает выбранный вид. Обновляется сам по расписанию намаза, а нажатие открывает нужный экран.",
+                            "Башкы экрандагы «Яхья» виджеті таңдалған түрді көрсетеді. Намаз кестесі бойынша өзі жаңарады, ал басу қажетті экранды ашады.",
+                            "Bosh ekrandagi «Yahya» vidjeti tanlangan turni koʻrsatadi. Namoz jadvali boʻyicha oʻzi yangilanadi, bosilganda esa kerakli ekranni ochadi."
                         ))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -474,7 +474,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.jarvisCyan)
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(t("О Адаме", "Адам туралы", "Adam haqida"))
+                                    Text(t("О Яхье", "Яхья туралы", "Yahya haqida"))
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.white)
                                     Text(t("Версия и изменения", "Нұсқа және өзгерістер", "Versiya va oʻzgarishlar"))
@@ -501,7 +501,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.jarvisCyan)
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(t("Поддержать Адама", "Адамды колдоо", "Adamni qoʻllab-quvvatlash"))
+                                    Text(t("Поддержать Яхью", "Яхьяны колдоо", "Yahyani qoʻllab-quvvatlash"))
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.white)
                                     Text(t("Пожертвование через СБП", "СБП аркылуу кайрымдуулук", "SBP orqali ehson"))
@@ -520,9 +520,9 @@ struct SettingsView: View {
 
                     section(t("Как позвать", "Қалай шақыруға болады", "Qanday chaqirish mumkin")) {
                         Text(t(
-                            "Скажите «Адам» и сразу команду: «Адам, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
-                            "«Адам» деп, бірден команда айтыңыз: «Адам, фонарик». Тек атын атасаңыз, мен «Тыңдап тұрмын» деп жауап беріп, команданы бірнеше секунд күтемін.",
-                            "«Adam» deb, darhol buyruq ayting: «Adam, fonar». Faqat ismini aytsangiz, men «Tinglayapman» deb javob berib, buyruqni bir necha soniya kutaman."
+                            "Скажите «Яхья» и сразу команду: «Яхья, фонарик». Если назвать только имя, я отвечу «Слушаю» и подожду команду несколько секунд.",
+                            "«Яхья» деп, бірден команда айтыңыз: «Яхья, фонарик». Тек атын атасаңыз, мен «Тыңдап тұрмын» деп жауап беріп, команданы бірнеше секунд күтемін.",
+                            "«Yahya» deb, darhol buyruq ayting: «Yahya, fonar». Faqat ismini aytsangiz, men «Tinglayapman» deb javob berib, buyruqni bir necha soniya kutaman."
                         ))
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.8))
@@ -555,7 +555,7 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
 
-                        command(t("Фонарик", "Фонарик", "Fonar"), "«Адам, включи фонарик», «выключи фонарик»")
+                        command(t("Фонарик", "Фонарик", "Fonar"), "«Яхья, включи фонарик», «выключи фонарик»")
                         command(t("Экран", "Экран", "Ekran"), "«яркость ярче», «яркость тише», «яркость пятьдесят процентов»")
                         command(t("Звонок", "Қоңырау", "Qoʻngʻiroq"), "«позвони маме», «позвони 8 900 000 00 00»")
                         command(t("Приложения", "Қолданбалар", "Ilovalar"), "«открой настройки», «открой Telegram», «открой youtube.com»")
@@ -570,12 +570,12 @@ struct SettingsView: View {
                         command(t("Умный дом", "Ақылды үй", "Aqlli uy"), "«включи свет на кухне», «выключи всё», «запусти сцену Домой», «какие устройства дома»")
                         command(t("Экран намаза", "Намаз экраны", "Namoz ekrani"), "«открой намаз» — обратный отсчёт до намаза и хадис дня")
                         command(t("Время намаза", "Намаз уақыты", "Namoz vaqti"), "«когда намаз» — следующий намаз и через сколько минут; «время намаза» — все времена на сегодня")
-                        command(t("Хадис дня", "Күннің хадисі", "Kunning hadisi"), "«Адам, хадис» — покажу хадис дня из «Сахих аль-Бухари» с кнопкой «Поделиться»")
+                        command(t("Хадис дня", "Күннің хадисі", "Kunning hadisi"), "«Яхья, хадис» — покажу хадис дня из «Сахих аль-Бухари» с кнопкой «Поделиться»")
                         command(t("Хадисы", "Хадистер", "Hadislar"), "«открой хадисы» — список всех хадисов с поиском и избранным")
-                        command(t("Избранное", "Таңдаулылар", "Tanlanganlar"), "«прочитай избранное» — Адам прочитает избранный хадис вслух, повтор — следующий; «открой избранное» — экран избранных хадисов")
+                        command(t("Избранное", "Таңдаулылар", "Tanlanganlar"), "«прочитай избранное» — Яхья прочитает избранный хадис вслух, повтор — следующий; «открой избранное» — экран избранных хадисов")
                         command(t("Дуа", "Дұға", "Duo"), "«открой дуа» — список дуа из Корана и сунны с поиском и избранным")
                         command(t("Телефон", "Телефон", "Telefon"), "«который час», «заряд батареи», «что ты умеешь»")
-                        command(t("Повтори", "Қайтала", "Takrorla"), "«Адам, повтори» — ещё раз озвучит и покажет последний ответ")
+                        command(t("Повтори", "Қайтала", "Takrorla"), "«Яхья, повтори» — ещё раз озвучит и покажет последний ответ")
                     }
 
                     if let error = model.listener.errorMessage {
@@ -595,9 +595,9 @@ struct SettingsView: View {
 
                     section(t("Про «Команды»", "«Командалар» туралы", "«Buyruqlar» haqida")) {
                         Text(t(
-                            "iOS не разрешает приложению переключать Wi-Fi, Bluetooth, громкость и умный дом напрямую. Создайте команду в приложении «Команды» с любым именем, например «Домой», и скажите: «Адам, выполни команду Домой».",
-                            "iOS қолданбаға Wi-Fi, Bluetooth, дыбыс деңгейін және ақылды үйді тікелей ауыстыруға рұқсат бермейді. «Командалар» қолданбасында кез келген атаумен команда жасаңыз, мысалы «Домой», сосын айтыңыз: «Адам, выполни команду Домой».",
-                            "iOS ilovaga Wi-Fi, Bluetooth, ovoz balandligi va aqlli uyni toʻgʻridan-toʻgʻri almashtirishga ruxsat bermaydi. «Buyruqlar» ilovasida istalgan nom bilan buyruq yarating, masalan «Домой», soʻng ayting: «Адам, выполни команду Домой»."
+                            "iOS не разрешает приложению переключать Wi-Fi, Bluetooth, громкость и умный дом напрямую. Создайте команду в приложении «Команды» с любым именем, например «Домой», и скажите: «Яхья, выполни команду Домой».",
+                            "iOS қолданбаға Wi-Fi, Bluetooth, дыбыс деңгейін және ақылды үйді тікелей ауыстыруға рұқсат бермейді. «Командалар» қолданбасында кез келген атаумен команда жасаңыз, мысалы «Домой», сосын айтыңыз: «Яхья, выполни команду Домой».",
+                            "iOS ilovaga Wi-Fi, Bluetooth, ovoz balandligi va aqlli uyni toʻgʻridan-toʻgʻri almashtirishga ruxsat bermaydi. «Buyruqlar» ilovasida istalgan nom bilan buyruq yarating, masalan «Домой», soʻng ayting: «Яхья, выполни команду Домой»."
                         ))
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.8))

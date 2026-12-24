@@ -98,7 +98,7 @@ extension PrayerCity {
         let fillers: Set<String> = [
             "в", "во", "на", "и", "у", "с", "а", "к", "о", "об", "за", "по", "до", "из",
             "какая", "какой", "какое", "как", "что", "там", "сейчас", "погода", "погоду",
-            "погоде", "прогноз", "неделю", "недели", "адам",
+            "погоде", "прогноз", "неделю", "недели", "яхья",
         ]
         let tokens = text
             .split(whereSeparator: { $0 == " " || $0 == "-" })
@@ -896,8 +896,8 @@ enum HadithStore {
     }
 }
 
-/// Shows the banners even when Адам открыт на экране, и обрабатывает
-/// действия уведомления с хадисом: «В избранное» и «Открыть Адама».
+/// Shows the banners even when Яхья открыт на экране, и обрабатывает
+/// действия уведомления с хадисом: «В избранное» и «Открыть Яхью».
 final class NotificationBanner: NSObject, UNUserNotificationCenterDelegate {
 
     static let shared = NotificationBanner()
@@ -919,7 +919,7 @@ final class NotificationBanner: NSObject, UNUserNotificationCenterDelegate {
         )
         let open = UNNotificationAction(
             identifier: openActionID,
-            title: Talk.say("Открыть Адама", "Open Adam"),
+            title: Talk.say("Открыть Яхью", "Open Yahya"),
             options: [.foreground]
         )
         let category = UNNotificationCategory(
