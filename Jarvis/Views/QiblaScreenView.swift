@@ -126,6 +126,7 @@ struct QiblaScreenView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var headingManager = HeadingManager()
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
+    @AppStorage("qiblaCalibration") private var calibration: Double = 0
 
     let city: PrayerCity
 
@@ -137,8 +138,19 @@ struct QiblaScreenView: View {
         QiblaInfo.bearing(latitude: city.latitude, longitude: city.longitude)
     }
 
-    private var heading: Double {
+    private var rawHeading: Double {
         headingManager.heading ?? 0
+    }
+
+    private var calibratedHeading: Double {
+        normalize(rawHeading - calibration)
+    }
+
+    private func normalize(_ value: Double) -> Double {
+        var result = value.truncatingRemainder(dividingBy: 360)
+        if result > 180 { result -= 360 }
+        if result < -180 { result += 360 }
+        return result
     }
 
     var body: some View {
@@ -205,6 +217,8 @@ struct QiblaScreenView: View {
                             )
                         }
 
+                        calibrationCard
+
                         Text(t(
                             "Точность компаса зависит от телефона. Если стрелка ведёт себя странно, несколько раз опишите телефоном «восьмёрку».",
                             "Компас дәлдігі телефонға байланысты. Көрсеткі оғаш болса, телефонмен бірнеше рет «сегіздік» сызыңыз.",
@@ -232,15 +246,86 @@ struct QiblaScreenView: View {
         .preferredColorScheme(.dark)
     }
 
+    private var calibrationCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(t("НАСТРОЙКА КОМПАСА", "КОМПАСТЫ РЕТТЕУ", "KOMPASNI SOZLASH"))
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(1.5)
+                .foregroundStyle(Color.jarvisCyan.opacity(0.8))
+            Text(t(
+                "Если стрелка показывает неверно: встаньте лицом к кибле, держите телефон ровно и нажмите «Запомнить направление». Или поправьте стрелку кнопками.",
+                "Көрсеткі дұрыс көрсетпесе: қиблаға қарап тұрып, телефонды біркелкі ұстап, «Бағытты есте сақтау» түймесін басыңыз. Немесе көрсеткіні түймелермен түзетіңіз.",
+                "Strelka notoʻgʻri koʻrsatsa: qiblaga qarab turing, telefonni tekis ushlab, «Yoʻnalishni eslab qolish» tugmasini bosing. Yoki strelkani tugmalar bilan toʻgʻrilang."
+            ))
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+            if headingManager.heading != nil {
+                Button {
+                    calibration = normalize(rawHeading - qibla)
+                } label: {
+                    Text(t("Запомнить направление", "Бағытты есте сақтау", "Yoʻnalishni eslab qolish"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.jarvisBackground)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color.jarvisCyan, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 6) {
+                calibrationButton("−5°", delta: -5)
+                calibrationButton("−1°", delta: -1)
+                Spacer(minLength: 4)
+                Text(String(format: t("Поправка: %+.0f°", "Түзету: %+.0f°", "Tuzatish: %+.0f°"), calibration))
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.8))
+                Spacer(minLength: 4)
+                calibrationButton("+1°", delta: 1)
+                calibrationButton("+5°", delta: 5)
+            }
+            if calibration != 0 {
+                Button {
+                    calibration = 0
+                } label: {
+                    Text(t("Сбросить поправку", "Түзетуді тастау", "Tuzatishni tiklash"))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.jarvisPanel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.jarvisCyan.opacity(0.14), lineWidth: 1)
+        )
+    }
+
+    private func calibrationButton(_ title: String, delta: Double) -> some View {
+        Button {
+            calibration = normalize(calibration + delta)
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.jarvisCyan)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var compass: some View {
         ZStack {
             dial
-                .rotationEffect(.degrees(-heading))
+                .rotationEffect(.degrees(-calibratedHeading))
 
             Image(systemName: "location.north.fill")
                 .font(.system(size: 74, weight: .semibold))
                 .foregroundStyle(Color.jarvisCyan)
-                .rotationEffect(.degrees(qibla - heading))
+                .rotationEffect(.degrees(qibla - calibratedHeading))
 
             Image(systemName: "arrowtriangle.down.fill")
                 .font(.system(size: 20, weight: .bold))
