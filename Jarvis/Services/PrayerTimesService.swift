@@ -177,11 +177,13 @@ final class PrayerTimesService {
     private static let fastingRemindersKey = "AdamFastingRemindersEnabled"
     private static let advanceRemindersKey = "AdamAdvancePrayerRemindersEnabled"
     private static let fridayRemindersKey = "AdamFridayPrayerRemindersEnabled"
+    private static let kahfRemindersKey = "AdamKahfRemindersEnabled"
     private static let prayerIDPrefix = "prayer-"
     private static let hadithIDPrefix = "hadith-"
     private static let fastingIDPrefix = "fasting-"
     private static let advanceIDPrefix = "advance-"
     private static let fridayIDPrefix = "friday-"
+    private static let kahfIDPrefix = "kahf-"
 
     /// Выбранный город; по умолчанию Назрань.
     private(set) var city: PrayerCity
@@ -206,6 +208,11 @@ final class PrayerTimesService {
     /// Напоминать ли о пятничной молитве (в четверг вечером и в пятницу утром).
     var fridayRemindersEnabled: Bool {
         didSet { UserDefaults.standard.set(fridayRemindersEnabled, forKey: Self.fridayRemindersKey) }
+    }
+
+    /// Напоминать ли о суре «Аль-Кахф» по пятницам (в четверг вечером и в пятницу утром).
+    var kahfRemindersEnabled: Bool {
+        didSet { UserDefaults.standard.set(kahfRemindersEnabled, forKey: Self.kahfRemindersKey) }
     }
 
     /// Время уведомлений с хадисами; по умолчанию три слота.
@@ -256,6 +263,12 @@ final class PrayerTimesService {
             fridayRemindersEnabled = true
         } else {
             fridayRemindersEnabled = UserDefaults.standard.bool(forKey: Self.fridayRemindersKey)
+        }
+
+        if UserDefaults.standard.object(forKey: Self.kahfRemindersKey) == nil {
+            kahfRemindersEnabled = true
+        } else {
+            kahfRemindersEnabled = UserDefaults.standard.bool(forKey: Self.kahfRemindersKey)
         }
 
         if let data = UserDefaults.standard.data(forKey: Self.hadithSlotsKey),
@@ -362,6 +375,8 @@ final class PrayerTimesService {
             ? true : defaults.bool(forKey: Self.advanceRemindersKey)
         fridayRemindersEnabled = defaults.object(forKey: Self.fridayRemindersKey) == nil
             ? true : defaults.bool(forKey: Self.fridayRemindersKey)
+        kahfRemindersEnabled = defaults.object(forKey: Self.kahfRemindersKey) == nil
+            ? true : defaults.bool(forKey: Self.kahfRemindersKey)
         favoritesOnlyHadiths = defaults.bool(forKey: Self.favoritesOnlyKey)
 
         await refresh()
@@ -495,7 +510,7 @@ final class PrayerTimesService {
 
         let pending = await center.pendingNotificationRequests()
         let stale = pending.map(\.identifier).filter {
-            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix) || $0.hasPrefix(Self.fridayIDPrefix)
+            $0.hasPrefix(Self.prayerIDPrefix) || $0.hasPrefix(Self.hadithIDPrefix) || $0.hasPrefix(Self.fastingIDPrefix) || $0.hasPrefix(Self.advanceIDPrefix) || $0.hasPrefix(Self.fridayIDPrefix) || $0.hasPrefix(Self.kahfIDPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
 
@@ -703,12 +718,79 @@ final class PrayerTimesService {
             }
         }
 
+        // Напоминание о суре «Аль-Кахф» по пятницам: в четверг вечером
+        // и в пятницу утром приходит приглашение прочитать суру.
+        var kahfReminders = 0
+        if kahfRemindersEnabled {
+            let fridayHorizon = calendar.date(byAdding: .day, value: 8, to: now) ?? horizon
+            for prayer in prayers where prayer.key == "Dhuhr" && prayer.date <= fridayHorizon {
+                let weekday = calendar.component(.weekday, from: prayer.date)
+                guard weekday == 6 else { continue } // пятница
+
+                // Четверг вечером — накануне.
+                if let thursday = calendar.date(byAdding: .day, value: -1, to: prayer.date) {
+                    var components = calendar.dateComponents([.year, .month, .day], from: thursday)
+                    components.hour = 19
+                    components.minute = 0
+                    components.second = 0
+                    components.timeZone = timeZone
+                    if let date = calendar.date(from: components), date > now {
+                        let content = UNMutableNotificationContent()
+                        content.title = Talk.say(
+                            "Завтра пятница — сура «Аль-Кахф»",
+                            "Tomorrow is Friday — Surah Al-Kahf"
+                        )
+                        content.body = Talk.say(
+                            "С вечера четверга до вечера пятницы лучше всего прочитать суру «Аль-Кахф» (Пещера, 18-я сура Корана).",
+                            "From Thursday evening to Friday evening is the best time to read Surah Al-Kahf (the 18th surah of the Quran)."
+                        )
+                        content.sound = .default
+                        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                        let request = UNNotificationRequest(
+                            identifier: "\(Self.kahfIDPrefix)thu-\(Int(prayer.date.timeIntervalSince1970))",
+                            content: content,
+                            trigger: trigger
+                        )
+                        try? await center.add(request)
+                        kahfReminders += 1
+                    }
+                }
+
+                // Пятница утром.
+                var components = calendar.dateComponents([.year, .month, .day], from: prayer.date)
+                components.hour = 9
+                components.minute = 0
+                components.second = 0
+                components.timeZone = timeZone
+                if let date = calendar.date(from: components), date > now {
+                    let content = UNMutableNotificationContent()
+                    content.title = Talk.say(
+                        "Сегодня пятница — сура «Аль-Кахф»",
+                        "Today is Friday — Surah Al-Kahf"
+                    )
+                    content.body = Talk.say(
+                        "Сегодня лучше всего прочитать суру «Аль-Кахф» (Пещера, 18-я сура Корана).\n\n«Кто прочитает суру «Аль-Кахф» в пятницу, для того будет свет между двумя пятницами».",
+                        "Today is the best day to read Surah Al-Kahf (the 18th surah of the Quran).\n\n«Whoever reads Surah Al-Kahf on Friday will have light between the two Fridays»."
+                    )
+                    content.sound = .default
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                    let request = UNNotificationRequest(
+                        identifier: "\(Self.kahfIDPrefix)fri-\(Int(prayer.date.timeIntervalSince1970))",
+                        content: content,
+                        trigger: trigger
+                    )
+                    try? await center.add(request)
+                    kahfReminders += 1
+                }
+            }
+        }
+
         // Hadiths a few times a day, different ones on each run.
         guard !hadiths.isEmpty, !hadithSlots.isEmpty else { return }
 
         // iOS хранит не больше 64 уведомлений приложения — оставляем место
         // для хадисов и подстраиваем число дней под количество слотов.
-        let budget = max(0, 58 - prayerNotifications - fastingReminders - advanceReminders - fridayReminders)
+        let budget = max(0, 58 - prayerNotifications - fastingReminders - advanceReminders - fridayReminders - kahfReminders)
         let hadithDays = min(Self.hadithDays, max(0, budget / hadithSlots.count))
         guard hadithDays > 0 else { return }
 

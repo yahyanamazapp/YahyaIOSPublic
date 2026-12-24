@@ -182,6 +182,33 @@ struct NotificationsScreenView: View {
 
                 Divider().overlay(Color.jarvisCyan.opacity(0.08))
 
+                Toggle(isOn: Binding(
+                    get: { service.kahfRemindersEnabled },
+                    set: { newValue in
+                        service.kahfRemindersEnabled = newValue
+                        reschedule()
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t(
+                            "Сура «Аль-Кахф» в пятницу",
+                            "Жұмада «Әл-Кәһф» сүресі",
+                            "Jumada «Al-Kahf» surasi"
+                        ))
+                            .foregroundStyle(.white)
+                        Text(t(
+                            "В четверг вечером и в пятницу утром придёт напоминание прочитать суру.",
+                            "Бейсенбі кешке және жұма таңертең сүрені оқу туралы еске салу келеді.",
+                            "Payshanba kechqurun va juma kuni ertalab surani oʻqish haqida eslatma keladi."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(Color.jarvisCyan)
+
+                Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
                 Button {
                     showCityPicker = true
                 } label: {

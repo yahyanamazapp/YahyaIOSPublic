@@ -52,6 +52,7 @@ enum DataBackup {
         ("fasting_reminders", "AdamFastingRemindersEnabled"),
         ("advance_reminders", "AdamAdvancePrayerRemindersEnabled"),
         ("friday_reminders", "AdamFridayPrayerRemindersEnabled"),
+        ("friday_kahf", "AdamKahfRemindersEnabled"),
         ("favorites_only_hadiths", "AdamHadithsFavoritesOnly"),
     ]
 
