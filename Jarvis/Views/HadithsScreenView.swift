@@ -202,12 +202,44 @@ struct HadithsScreenView: View {
 
     private func hadithCard(_ hadith: String) -> some View {
         let liked = FavoritesStore.shared.isFavorite(hadith)
+        let extra = HadithExtraStore.extra(for: hadith)
+        let shareText = "«\(hadith)» — Сахих аль-Бухари"
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(hadith)
                 .font(.body)
                 .foregroundStyle(.white.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let extra {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(extra.note.uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(Color.jarvisCyan.opacity(0.75))
+                    Text(extra.arabic)
+                        .font(.system(size: 19))
+                        .foregroundStyle(.white.opacity(0.95))
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .environment(\.layoutDirection, .rightToLeft)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(t("Как читать", "Қалай оқу", "Qanday o‘qish").uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(Color.jarvisCyan.opacity(0.75))
+                    Text(extra.transcription)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.88))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    Color.jarvisCyan.opacity(0.06),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+            }
 
             HStack(alignment: .center, spacing: 10) {
                 Text("Сахих аль-Бухари")
@@ -224,7 +256,13 @@ struct HadithsScreenView: View {
 
                 HadithSendButton(hadith: hadith)
 
-                ShareLink(item: "«\(hadith)» — Сахих аль-Бухари") {
+                Button {
+                    if let image = StoryShare.makeImage(
+                        StoryShare.content(forHadith: hadith, extra: extra)
+                    ) {
+                        StoryShare.share(image: image, fallbackText: shareText)
+                    }
+                } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 12, weight: .semibold))
@@ -236,6 +274,7 @@ struct HadithsScreenView: View {
                     .padding(.vertical, 8)
                     .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
                 }
+                .buttonStyle(.plain)
             }
         }
         .padding(16)

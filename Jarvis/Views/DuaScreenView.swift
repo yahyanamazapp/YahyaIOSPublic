@@ -217,7 +217,11 @@ struct DuaScreenView: View {
             HStack(alignment: .center, spacing: 8) {
                 Spacer(minLength: 6)
 
-                ShareLink(item: shareText) {
+                Button {
+                    if let image = StoryShare.makeImage(StoryShare.content(for: dua)) {
+                        StoryShare.share(image: image, fallbackText: shareText)
+                    }
+                } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 12, weight: .semibold))
@@ -229,6 +233,7 @@ struct DuaScreenView: View {
                     .padding(.vertical, 8)
                     .background(Color.jarvisCyan.opacity(0.12), in: Capsule())
                 }
+                .buttonStyle(.plain)
             }
         }
         .padding(18)
