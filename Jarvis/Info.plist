@@ -57,7 +57,7 @@
 	<key>NSHomeKitUsageDescription</key>
 	<string>Адам включает и выключает свет и другие устройства, запускает сцены и показывает список устройств вашего дома.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Jarvis использует геолокацию, чтобы узнать погоду в вашем городе.</string>
+	<string>Адам использует геолокацию, чтобы узнать погоду в вашем городе и определить сторону киблы по компасу.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Jarvis слушает микрофон, чтобы услышать своё имя и ваши команды.</string>
 	<key>NSRemindersUsageDescription</key>

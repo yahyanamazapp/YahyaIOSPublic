@@ -13,6 +13,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var showPrayerScreen = false
     @State private var showCityPicker = false
+    @State private var showQiblaScreen = false
     @State private var showHadithsScreen = false
     @State private var showFavoritesScreen = false
     @State private var showHelpScreen = false
@@ -193,6 +194,32 @@ struct SettingsView: View {
                                         .font(.subheadline)
                                         .foregroundStyle(.white)
                                     Text(service.cityName)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.jarvisCyan.opacity(0.85))
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(Color.jarvisCyan.opacity(0.08))
+
+                        Button {
+                            showQiblaScreen = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "location.north.circle")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.jarvisCyan)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Кибла", "Қибла", "Qibla"))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.white)
+                                    Text(t("Компас и центральная мечеть", "Компас және орталық мешіт", "Kompas va markaziy masjid"))
                                         .font(.caption)
                                         .foregroundStyle(Color.jarvisCyan.opacity(0.85))
                                 }
@@ -594,6 +621,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCityPicker) {
             CityPickerView()
+        }
+        .sheet(isPresented: $showQiblaScreen) {
+            QiblaScreenView(city: PrayerTimesService.shared.city)
         }
         .sheet(isPresented: $showHadithsScreen) {
             HadithsScreenView()

@@ -1,0 +1,289 @@
+//
+//  QiblaScreenView.swift
+//  Jarvis
+//
+//  Экран «Кибла»: компас, направление на Каабу и центральная мечеть выбранного города.
+//
+
+import SwiftUI
+import Combine
+import CoreLocation
+
+struct CentralMosqueInfo {
+    let name: String
+    let address: String
+}
+
+enum QiblaInfo {
+
+    static let mosques: [String: CentralMosqueInfo] = [
+        "nazran": CentralMosqueInfo(
+            name: "Центральная соборная мечеть им. Магомед-Басира Оздоева",
+            address: "Ингушская ул., 18"
+        ),
+        "grozny": CentralMosqueInfo(
+            name: "Мечеть «Сердце Чечни» им. Ахмата Кадырова",
+            address: "проспект Хусейна Исаева, 90"
+        ),
+        "makhachkala": CentralMosqueInfo(
+            name: "Центральная Джума-мечеть",
+            address: "проспект Имама Шамиля, 31А"
+        ),
+        "nalchik": CentralMosqueInfo(
+            name: "Республиканская соборная мечеть",
+            address: "проспект Шогенцукова, 41"
+        ),
+        "vladikavkaz": CentralMosqueInfo(
+            name: "Суннитская мечеть (мечеть Мухтарова)",
+            address: "ул. Коцоева, 62"
+        ),
+        "moscow": CentralMosqueInfo(
+            name: "Московская соборная мечеть",
+            address: "Выползов пер., 7"
+        ),
+        "spb": CentralMosqueInfo(
+            name: "Санкт-Петербургская соборная мечеть",
+            address: "Кронверкский проспект, 7"
+        ),
+        "kazan": CentralMosqueInfo(
+            name: "Мечеть Кул-Шариф",
+            address: "территория Кремля, 13"
+        ),
+        "ufa": CentralMosqueInfo(
+            name: "Мечеть-медресе «Ляля-Тюльпан»",
+            address: "ул. Комарова, 5"
+        ),
+        "ekaterinburg": CentralMosqueInfo(
+            name: "Соборная мечеть «Мавлид»",
+            address: "Воронежский пер., 34"
+        ),
+        "novosibirsk": CentralMosqueInfo(
+            name: "Соборная мечеть",
+            address: "ул. Красина, 58/1"
+        ),
+        "tyumen": CentralMosqueInfo(
+            name: "Тюменская соборная мечеть им. Умара ибн аль-Хаттаба",
+            address: "ул. Жданова, 9"
+        ),
+    ]
+
+    static func bearing(latitude: Double, longitude: Double) -> Double {
+        let kaabaLat = 21.4225 * .pi / 180.0
+        let kaabaLon = 39.8262
+        let lat1 = latitude * .pi / 180.0
+        let dLon = (kaabaLon - longitude) * .pi / 180.0
+        let y = sin(dLon) * cos(kaabaLat)
+        let x = cos(lat1) * sin(kaabaLat) - sin(lat1) * cos(kaabaLat) * cos(dLon)
+        let degrees = atan2(y, x) * 180.0 / .pi
+        return (degrees + 360.0).truncatingRemainder(dividingBy: 360.0)
+    }
+
+    static func mosque(for cityId: String) -> CentralMosqueInfo? {
+        mosques[cityId]
+    }
+}
+
+@MainActor
+final class HeadingManager: NSObject, ObservableObject, CLLocationManagerDelegate {
+
+    @Published var heading: Double?
+
+    private let manager = CLLocationManager()
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.headingFilter = 1
+    }
+
+    func start() {
+        if manager.authorizationStatus == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+        }
+        if CLLocationManager.headingAvailable() {
+            manager.startUpdatingHeading()
+        }
+    }
+
+    func stop() {
+        manager.stopUpdatingHeading()
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        let value = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
+        heading = value
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if CLLocationManager.headingAvailable() {
+            manager.startUpdatingHeading()
+        }
+    }
+}
+
+struct QiblaScreenView: View {
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var headingManager = HeadingManager()
+    @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
+
+    let city: PrayerCity
+
+    private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
+        Lang.tr(lang, ru, kk, uz)
+    }
+
+    private var qibla: Double {
+        QiblaInfo.bearing(latitude: city.latitude, longitude: city.longitude)
+    }
+
+    private var heading: Double {
+        headingManager.heading ?? 0
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                IslamicBackground()
+
+                ScrollView {
+                    VStack(spacing: 16) {
+                        Text(t("Город: ", "Қала: ", "Shahar: ") + city.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.jarvisCyan)
+
+                        compass
+
+                        Text(String(format: t(
+                            "Направление киблы: %.0f°",
+                            "Қибла бағыты: %.0f°",
+                            "Qibla yoʻnalishi: %.0f°"
+                        ), qibla))
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+
+                        if headingManager.heading == nil {
+                            Text(t(
+                                "Компас на этом iPhone недоступен. Кибла — по часовой стрелке от севера на указанный угол.",
+                                "Бұл iPhone-да компас қолжетімсіз. Қибла — солтүстіктен сағат тілімен көрсетілген бұрышта.",
+                                "Bu iPhone’da kompas mavjud emas. Qibla — shimoldan soat yoʻnalishida koʻrsatilgan burchakda."
+                            ))
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.7))
+                                .multilineTextAlignment(.center)
+                        } else {
+                            Text(t(
+                                "Держите телефон ровно и поворачивайтесь, пока стрелка не совпадёт с меткой сверху.",
+                                "Телефонды біркелкі ұстап, көрсеткі жоғарғы белгімен сәйкес келгенше бұрылыңыз.",
+                                "Telefonni tekis ushlab, strelka yuqoridagi belgi bilan mos kelguncha buriling."
+                            ))
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.7))
+                                .multilineTextAlignment(.center)
+                        }
+
+                        if let mosque = QiblaInfo.mosque(for: city.id) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(t("ЦЕНТРАЛЬНАЯ МЕЧЕТЬ", "ОРТАЛЫҚ МЕШІТ", "MARKAZIY MASJID"))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .tracking(1.5)
+                                    .foregroundStyle(Color.jarvisCyan.opacity(0.8))
+                                Text(mosque.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                Text("\(city.name), \(mosque.address)")
+                                    .font(.footnote)
+                                    .foregroundStyle(.white.opacity(0.75))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                            .background(Color.jarvisPanel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                    .stroke(Color.jarvisCyan.opacity(0.14), lineWidth: 1)
+                            )
+                        }
+
+                        Text(t(
+                            "Точность компаса зависит от телефона. Если стрелка ведёт себя странно, несколько раз опишите телефоном «восьмёрку».",
+                            "Компас дәлдігі телефонға байланысты. Көрсеткі оғаш болса, телефонмен бірнеше рет «сегіздік» сызыңыз.",
+                            "Kompas aniqligi telefonga bogʻliq. Strelka gʻalati boʻlsa, telefon bilan bir necha marta «sakkizlik» chizing."
+                        ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(20)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .navigationTitle(t("Кибла", "Қибла", "Qibla"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(t("Готово", "Дайын", "Tayyor")) { dismiss() }
+                        .foregroundStyle(Color.jarvisCyan)
+                }
+            }
+            .onAppear { headingManager.start() }
+            .onDisappear { headingManager.stop() }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var compass: some View {
+        ZStack {
+            dial
+                .rotationEffect(.degrees(-heading))
+
+            Image(systemName: "location.north.fill")
+                .font(.system(size: 74, weight: .semibold))
+                .foregroundStyle(Color.jarvisCyan)
+                .rotationEffect(.degrees(qibla - heading))
+
+            Image(systemName: "arrowtriangle.down.fill")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.jarvisCyan)
+                .offset(y: -162)
+        }
+        .frame(width: 320, height: 320)
+    }
+
+    private var dial: some View {
+        ZStack {
+            Circle()
+                .fill(Color.jarvisPanel)
+            Circle()
+                .stroke(Color.jarvisCyan.opacity(0.35), lineWidth: 2)
+                .padding(4)
+            ForEach(0..<36, id: \.self) { index in
+                Capsule()
+                    .fill(index % 9 == 0 ? Color.jarvisCyan : Color.white.opacity(0.22))
+                    .frame(width: index % 9 == 0 ? 4 : 2, height: index % 9 == 0 ? 20 : 10)
+                    .offset(y: -128)
+                    .rotationEffect(.degrees(Double(index) * 10))
+            }
+            Text("С")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.jarvisCyan)
+                .offset(y: -98)
+            Text("Ю")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+                .offset(y: 98)
+            Text("В")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+                .offset(x: 100)
+            Text("З")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+                .offset(x: -100)
+        }
+    }
+}
+
+#Preview {
+    QiblaScreenView(city: .nazran)
+}
