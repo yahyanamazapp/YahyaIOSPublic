@@ -140,6 +140,7 @@ enum QiblaInfo {
 final class HeadingManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @Published var heading: Double?
+    @Published var location: CLLocation?
 
     private let manager = CLLocationManager()
 
@@ -147,6 +148,7 @@ final class HeadingManager: NSObject, ObservableObject, CLLocationManagerDelegat
         super.init()
         manager.delegate = self
         manager.headingFilter = 1
+        manager.desiredAccuracy = kCLLocationAccuracyBest
     }
 
     func start() {
@@ -156,10 +158,12 @@ final class HeadingManager: NSObject, ObservableObject, CLLocationManagerDelegat
         if CLLocationManager.headingAvailable() {
             manager.startUpdatingHeading()
         }
+        manager.startUpdatingLocation()
     }
 
     func stop() {
         manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
@@ -167,10 +171,15 @@ final class HeadingManager: NSObject, ObservableObject, CLLocationManagerDelegat
         heading = value
     }
 
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        location = locations.last
+    }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if CLLocationManager.headingAvailable() {
             manager.startUpdatingHeading()
         }
+        manager.startUpdatingLocation()
     }
 }
 
@@ -267,13 +276,17 @@ struct QiblaScreenView: View {
 
                         compass
 
+                        headingReadout
+
+                        geoBlock
+
                         Text(String(format: t(
                             "Направление киблы: %.0f°",
                             "Қибла бағыты: %.0f°",
                             "Qibla yoʻnalishi: %.0f°"
                         ), qibla))
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.jarvisCyan)
                             .multilineTextAlignment(.center)
 
                         if headingManager.heading == nil {
@@ -551,18 +564,90 @@ struct QiblaScreenView: View {
         .buttonStyle(.plain)
     }
 
+    private var displayHeading: Double {
+        headingManager.heading ?? qibla
+    }
+
+    private var directionName: String {
+        let names = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
+        let value = ((displayHeading.truncatingRemainder(dividingBy: 360)) + 360)
+            .truncatingRemainder(dividingBy: 360)
+        let index = Int((value / 45).rounded()) % 8
+        return names[index]
+    }
+
+    private func dms(_ value: Double, positive: String, negative: String) -> String {
+        let abs = Swift.abs(value)
+        var degrees = Int(abs)
+        let minutesFull = (abs - Double(degrees)) * 60
+        var minutes = Int(minutesFull)
+        var seconds = Int(((minutesFull - Double(minutes)) * 60).rounded())
+        if seconds == 60 {
+            seconds = 0
+            minutes += 1
+        }
+        if minutes == 60 {
+            minutes = 0
+            degrees += 1
+        }
+        return "\(degrees)°\(minutes)′\(seconds)″ \(value >= 0 ? positive : negative)"
+    }
+
+    private var headingReadout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(String(format: "%.0f°", displayHeading))
+                .font(.system(size: 50, weight: .semibold))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+            Text(directionName)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(Color.jarvisCyan)
+        }
+    }
+
+    private var geoBlock: some View {
+        let lat = headingManager.location?.coordinate.latitude ?? city.latitude
+        let lon = headingManager.location?.coordinate.longitude ?? city.longitude
+        return VStack(spacing: 3) {
+            Text("\(dms(lat, positive: "с. ш.", negative: "ю. ш.")) \(dms(lon, positive: "в. д.", negative: "з. д."))")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .monospacedDigit()
+            if let location = headingManager.location {
+                Text(t(
+                    "Высота над уровнем моря \(Int(location.altitude.rounded())) м",
+                    "Теңіз деңгейінен биіктік \(Int(location.altitude.rounded())) м",
+                    "Dengiz sathidan balandlik \(Int(location.altitude.rounded())) m"
+                ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+
     private var compass: some View {
         ZStack {
             dial
                 .rotationEffect(.degrees(-calibratedHeading))
 
+            Circle()
+                .fill(Color.white.opacity(0.04))
+                .frame(width: 56, height: 56)
+            Rectangle()
+                .fill(Color.white.opacity(0.16))
+                .frame(width: 1, height: 108)
+            Rectangle()
+                .fill(Color.white.opacity(0.16))
+                .frame(width: 108, height: 1)
+
             Image(systemName: "location.north.fill")
-                .font(.system(size: 74, weight: .semibold))
+                .font(.system(size: 58, weight: .semibold))
                 .foregroundStyle(Color.jarvisCyan)
                 .rotationEffect(.degrees(qibla - calibratedHeading))
 
             Image(systemName: "arrowtriangle.down.fill")
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Color.jarvisCyan)
                 .offset(y: -162)
         }
@@ -571,27 +656,58 @@ struct QiblaScreenView: View {
 
     private var dial: some View {
         ZStack {
-            Circle()
-                .fill(Color.jarvisPanel)
-            Circle()
-                .stroke(Color.jarvisCyan.opacity(0.35), lineWidth: 2)
-                .padding(4)
-            ForEach(0..<36, id: \.self) { index in
-                Capsule()
-                    .fill(index % 9 == 0 ? Color.jarvisCyan : Color.white.opacity(0.22))
-                    .frame(width: index % 9 == 0 ? 4 : 2, height: index % 9 == 0 ? 20 : 10)
-                    .offset(y: -128)
-                    .rotationEffect(.degrees(Double(index) * 10))
+            Canvas { context, size in
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                let outer: CGFloat = 134
+                for deg in stride(from: 0, to: 360, by: 2) {
+                    let big = deg % 30 == 0
+                    let major = deg % 10 == 0
+                    let len: CGFloat = big ? 15 : (major ? 9 : 5)
+                    let angle = Double(deg - 90) * .pi / 180
+                    let dx = CGFloat(cos(angle))
+                    let dy = CGFloat(sin(angle))
+                    var line = Path()
+                    line.move(to: CGPoint(x: c.x + dx * outer, y: c.y + dy * outer))
+                    line.addLine(to: CGPoint(x: c.x + dx * (outer - len), y: c.y + dy * (outer - len)))
+                    let color: Color = big
+                        ? Color.jarvisCyan
+                        : Color.white.opacity(major ? 0.6 : 0.32)
+                    context.stroke(line, with: .color(color), lineWidth: big ? 1.8 : (major ? 1.4 : 1))
+                }
+                var north = Path()
+                north.move(to: CGPoint(x: c.x, y: c.y - outer + 40))
+                north.addLine(to: CGPoint(x: c.x - 6, y: c.y - outer + 28))
+                north.addLine(to: CGPoint(x: c.x + 6, y: c.y - outer + 28))
+                north.closeSubpath()
+                context.fill(north, with: .color(Color.jarvisCyan))
             }
+            .frame(width: 320, height: 320)
+
             ForEach(0..<12, id: \.self) { index in
                 let deg = index * 30
+                let rad = Double(deg) * .pi / 180
                 Text("\(deg)")
-                    .font(.system(size: deg % 90 == 0 ? 15 : 12, weight: deg % 90 == 0 ? .bold : .regular))
-                    .foregroundStyle(deg % 90 == 0 ? Color.jarvisCyan : Color.white.opacity(0.55))
-                    .offset(y: -88)
-                    .rotationEffect(.degrees(Double(deg)))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                    .offset(
+                        x: CGFloat(sin(rad)) * 142,
+                        y: -CGFloat(cos(rad)) * 142
+                    )
+            }
+
+            ForEach(0..<4, id: \.self) { index in
+                let letters = ["С", "В", "Ю", "З"]
+                let rad = Double(index * 90) * .pi / 180
+                Text(letters[index])
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Color.jarvisCyan)
+                    .offset(
+                        x: CGFloat(sin(rad)) * 70,
+                        y: -CGFloat(cos(rad)) * 70
+                    )
             }
         }
+        .frame(width: 320, height: 320)
     }
 }
 
