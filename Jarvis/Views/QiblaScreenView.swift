@@ -239,7 +239,10 @@ struct QiblaScreenView: View {
     }
 
     private var qibla: Double {
-        QiblaInfo.bearing(latitude: city.latitude, longitude: city.longitude)
+        if let coord = headingManager.location?.coordinate {
+            return QiblaInfo.bearing(latitude: coord.latitude, longitude: coord.longitude)
+        }
+        return QiblaInfo.bearing(latitude: city.latitude, longitude: city.longitude)
     }
 
     private var rawHeading: Double {
@@ -278,16 +281,18 @@ struct QiblaScreenView: View {
 
                         headingReadout
 
-                        geoBlock
-
-                        Text(String(format: t(
-                            "Направление киблы: %.0f°",
-                            "Қибла бағыты: %.0f°",
-                            "Qibla yoʻnalishi: %.0f°"
-                        ), qibla))
-                            .font(.footnote.weight(.semibold))
+                        Text(t(
+                            "Кибла: \(Int(qibla.rounded()) % 360)° · \(cardinalName(qibla))",
+                            "Қибла: \(Int(qibla.rounded()) % 360)° · \(cardinalName(qibla))",
+                            "Qibla: \(Int(qibla.rounded()) % 360)° · \(cardinalName(qibla))"
+                        ) + (alignedWithQibla
+                            ? t(" — вы смотрите на киблу", " — қиблаға қарап тұрсыз", " — qiblaga qaragansiz")
+                            : ""))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.jarvisCyan)
                             .multilineTextAlignment(.center)
+
+                        geoBlock
 
                         if headingManager.heading == nil {
                             Text(t(
@@ -568,12 +573,18 @@ struct QiblaScreenView: View {
         headingManager.heading ?? qibla
     }
 
-    private var directionName: String {
+    private func cardinalName(_ angle: Double) -> String {
         let names = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
-        let value = ((displayHeading.truncatingRemainder(dividingBy: 360)) + 360)
+        let value = ((angle.truncatingRemainder(dividingBy: 360)) + 360)
             .truncatingRemainder(dividingBy: 360)
         let index = Int((value / 45).rounded()) % 8
         return names[index]
+    }
+
+    private var alignedWithQibla: Bool {
+        guard let heading = headingManager.heading else { return false }
+        let delta = ((heading - qibla + 540).truncatingRemainder(dividingBy: 360)) - 180
+        return abs(delta) <= 5
     }
 
     private func dms(_ value: Double, positive: String, negative: String) -> String {
@@ -594,14 +605,22 @@ struct QiblaScreenView: View {
     }
 
     private var headingReadout: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(String(format: "%.0f°", displayHeading))
-                .font(.system(size: 50, weight: .semibold))
-                .foregroundStyle(.white)
-                .monospacedDigit()
-            Text(directionName)
-                .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(Color.jarvisCyan)
+        VStack(spacing: 4) {
+            Text(headingManager.heading == nil
+                ? t("КИБЛА", "ҚИБЛА", "QIBLA")
+                : t("КУРС КОМПАСА", "КОМПАС КУРСЫ", "KOMPAS KURSI"))
+                .font(.system(size: 11, weight: .bold))
+                .tracking(1.6)
+                .foregroundStyle(.white.opacity(0.55))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(String(format: "%.0f°", displayHeading))
+                    .font(.system(size: 50, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                Text(cardinalName(displayHeading))
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Color.jarvisCyan)
+            }
         }
     }
 
@@ -679,7 +698,7 @@ struct QiblaScreenView: View {
                 north.addLine(to: CGPoint(x: c.x - 6, y: c.y - outer + 28))
                 north.addLine(to: CGPoint(x: c.x + 6, y: c.y - outer + 28))
                 north.closeSubpath()
-                context.fill(north, with: .color(Color.jarvisCyan))
+                context.fill(north, with: .color(Color.adamEmerald))
             }
             .frame(width: 320, height: 320)
 
