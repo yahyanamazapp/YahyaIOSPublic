@@ -1000,12 +1000,13 @@ struct InstagramBadge: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.99, green: 0.45, blue: 0.22),
-                            Color(red: 0.78, green: 0.17, blue: 0.56),
-                            Color(red: 0.45, green: 0.15, blue: 0.72)
+                            Color(red: 0.996, green: 0.855, blue: 0.459),
+                            Color(red: 0.98, green: 0.494, blue: 0.118),
+                            Color(red: 0.839, green: 0.161, blue: 0.463),
+                            Color(red: 0.588, green: 0.184, blue: 0.749)
                         ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        startPoint: .bottomLeading,
+                        endPoint: .topTrailing
                     )
                 )
                 .frame(width: 34, height: 34)
@@ -1026,13 +1027,69 @@ struct InstagramBadge: View {
 struct WhatsAppBadge: View {
     var body: some View {
         ZStack {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.36, green: 0.92, blue: 0.46),
+                            Color(red: 0.145, green: 0.827, blue: 0.4),
+                            Color(red: 0.11, green: 0.66, blue: 0.32)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
             Circle()
-                .fill(Color(red: 0.145, green: 0.827, blue: 0.4))
-                .frame(width: 34, height: 34)
-            Image(systemName: "phone.bubble.left.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
+                .stroke(Color.white, lineWidth: 2.2)
+                .frame(width: 23.2, height: 23.2)
+                .offset(y: -0.7)
+            WhatsAppTail()
+                .fill(Color.white)
+            WhatsAppHandset()
+                .fill(Color.white)
         }
+        .frame(width: 34, height: 34)
+    }
+}
+
+private struct WhatsAppTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width / 34
+        var path = Path()
+        path.move(to: CGPoint(x: 5.95 * s, y: 28.2 * s))
+        path.addLine(to: CGPoint(x: 6.95 * s, y: 22.1 * s))
+        path.addLine(to: CGPoint(x: 13.0 * s, y: 27.2 * s))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct WhatsAppHandset: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width / 24
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: x * s, y: y * s)
+        }
+        var path = Path()
+        path.move(to: p(9.1, 8.7))
+        path.addCurve(to: p(9.9, 8.2), control1: p(9.3, 8.3), control2: p(9.6, 8.2))
+        path.addLine(to: p(10.3, 8.2))
+        path.addCurve(to: p(10.8, 8.6), control1: p(10.5, 8.2), control2: p(10.7, 8.3))
+        path.addLine(to: p(11.4, 9.9))
+        path.addCurve(to: p(11.2, 10.6), control1: p(11.5, 10.2), control2: p(11.4, 10.4))
+        path.addLine(to: p(10.8, 11.0))
+        path.addCurve(to: p(12.8, 13.0), control1: p(11.2, 11.9), control2: p(11.9, 12.6))
+        path.addLine(to: p(13.2, 12.6))
+        path.addCurve(to: p(13.9, 12.4), control1: p(13.4, 12.4), control2: p(13.6, 12.3))
+        path.addLine(to: p(15.2, 13.0))
+        path.addCurve(to: p(15.6, 13.5), control1: p(15.5, 13.1), control2: p(15.6, 13.3))
+        path.addLine(to: p(15.6, 13.9))
+        path.addCurve(to: p(15.1, 14.6), control1: p(15.6, 14.2), control2: p(15.5, 14.5))
+        path.addCurve(to: p(13.5, 14.7), control1: p(14.6, 14.8), control2: p(14.0, 14.9))
+        path.addCurve(to: p(8.6, 9.8), control1: p(11.1, 14.1), control2: p(9.2, 12.2))
+        path.addCurve(to: p(8.7, 8.2), control1: p(8.4, 9.3), control2: p(8.5, 8.7))
+        path.closeSubpath()
+        return path
     }
 }
 

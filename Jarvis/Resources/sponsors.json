@@ -1,6 +1,8 @@
 [
   {
-    "name": "Zeytun",
+    "name": "Кафе Zeytun",
+    "phone": "+7 906 003-30-00",
+    "address": "г. Карабулак, ул. Осканова, 100",
     "links": [
       {
         "title": "Instagram",
@@ -8,7 +10,7 @@
       },
       {
         "title": "WhatsApp",
-        "url": "https://wa.me/9060033000"
+        "url": "https://wa.me/79060033000"
       }
     ]
   }

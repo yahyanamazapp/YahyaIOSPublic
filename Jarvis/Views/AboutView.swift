@@ -39,6 +39,9 @@ struct AboutView: View {
 
     private var changes: [String] {
         [
+            t("Карточка спонсора «Кафе Zeytun» с телефоном и адресом", "«Кафе Zeytun» демеушісінің телефоны мен мекенжайы бар карточкасы", "«Kafe Zeytun» homiysining telefoni va manzili bilan kartochkasi"),
+            t("Иконки Instagram и WhatsApp в фирменных цветах", "Instagram және WhatsApp белгішелері фирмалық түстерде", "Instagram va WhatsApp belgilari brend ranglarida"),
+            t("Связь со спонсором через Instagram и WhatsApp", "Демеушімен Instagram және WhatsApp арқылы байланыс", "Homiy bilan Instagram va WhatsApp orqali aloqa"),
             t("Раздел «Дуа» на месте «Поддержать»", "«Қолдау» орнындағы «Дұға» бөлімі", "«Qoʻllab-quvvatlash» oʻrnida «Duo» boʻlimi"),
             t("Раздел «Спонсоры» на экране «Поддержать»", "«Қолдау» экранындағы «Демеушілер» бөлімі", "«Qoʻllab-quvvatlash» ekranida «Homiylar» boʻlimi"),
             t("Напоминание о пятничной молитве", "Жұма намазын еске салу", "Juma namozini eslatish"),

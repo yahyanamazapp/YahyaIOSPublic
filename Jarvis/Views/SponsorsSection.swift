@@ -9,6 +9,8 @@ struct SponsorLink: Decodable, Identifiable {
 
 struct Sponsor: Decodable, Identifiable {
     let name: String
+    let phone: String?
+    let address: String?
     let links: [SponsorLink]
 
     var id: String { name + "|" + links.map(\.url).joined(separator: ",") }
@@ -28,6 +30,7 @@ struct SponsorsSection: View {
     @Environment(\.openURL) private var openURL
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
     private let sponsors = SponsorsStore.load()
+    @State private var expandedId: String?
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
         Lang.tr(lang, ru, kk, uz)
@@ -51,21 +54,57 @@ struct SponsorsSection: View {
                         .foregroundStyle(.white.opacity(0.8))
                 } else {
                     ForEach(sponsors) { sponsor in
-                        HStack(spacing: 10) {
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Color.jarvisCyan)
-                            Text(sponsor.name)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                            Spacer()
-                            ForEach(sponsor.links) { link in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) {
                                 Button {
-                                    open(link.url)
+                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                        expandedId = expandedId == sponsor.id ? nil : sponsor.id
+                                    }
                                 } label: {
-                                    linkBadge(link.title)
+                                    HStack(spacing: 10) {
+                                        Image(systemName: "heart.fill")
+                                            .font(.system(size: 15, weight: .semibold))
+                                            .foregroundStyle(Color.jarvisCyan)
+                                        Text(sponsor.name)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                        Spacer()
+                                        Image(systemName: expandedId == sponsor.id ? "chevron.down" : "chevron.right")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                ForEach(sponsor.links) { link in
+                                    Button {
+                                        open(link.url)
+                                    } label: {
+                                        linkBadge(link.title)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            if expandedId == sponsor.id {
+                                if let phone = sponsor.phone, !phone.isEmpty {
+                                    Button {
+                                        openPhone(phone)
+                                    } label: {
+                                        detailRow(
+                                            title: t("Телефон", "Телефон", "Telefon"),
+                                            value: phone,
+                                            valueColor: Color.jarvisCyan
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                if let address = sponsor.address, !address.isEmpty {
+                                    detailRow(
+                                        title: t("Адрес", "Мекенжай", "Manzil"),
+                                        value: address,
+                                        valueColor: .white.opacity(0.85)
+                                    )
+                                }
                             }
                         }
                     }
@@ -75,12 +114,31 @@ struct SponsorsSection: View {
                     .overlay(Color.jarvisCyan.opacity(0.12))
 
                 Text(t(
-                    "Хотите стать спонсором? Напишите нам в Instagram или WhatsApp.",
-                    "Демеуші болғыңыз келе ме? Бізге Instagram немесе WhatsApp арқылы жазыңыз.",
-                    "Homiylik qilmoqchimisiz? Bizga Instagram yoki WhatsApp orqali yozing."
+                    "Хотите стать спонсором? Напишите нам:",
+                    "Демеуші болғыңыз келе ме? Бізге жазыңыз:",
+                    "Homiylik qilmoqchimisiz? Bizga yozing:"
                 ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+
+                HStack(spacing: 10) {
+                    Button {
+                        open("https://ig.me/m/yahya.namaz.app")
+                    } label: {
+                        InstagramBadge()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t("Написать в Instagram", "Instagram арқылы жазу", "Instagram orqali yozish"))
+
+                    Button {
+                        open("https://wa.me/79019198008")
+                    } label: {
+                        WhatsAppBadge()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t("Написать в WhatsApp", "WhatsApp арқылы жазу", "WhatsApp orqali yozish"))
+                }
+                .padding(.top, 2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,6 +148,24 @@ struct SponsorsSection: View {
                     .stroke(Color.jarvisCyan.opacity(0.12), lineWidth: 1)
             )
         }
+    }
+
+    private func detailRow(title: String, value: String, valueColor: Color) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(valueColor)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     @ViewBuilder
@@ -112,6 +188,13 @@ struct SponsorsSection: View {
 
     private func open(_ string: String) {
         if let url = URL(string: string) {
+            openURL(url)
+        }
+    }
+
+    private func openPhone(_ phone: String) {
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        if let url = URL(string: "tel:" + digits) {
             openURL(url)
         }
     }
