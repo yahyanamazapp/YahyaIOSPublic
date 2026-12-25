@@ -747,6 +747,30 @@ final class PrayerTimesService {
                     try? await center.add(request)
                     fridayReminders += 1
                 }
+
+                // Пятница в 13:00 — «Пусть Аллах примет ваш намаз!»
+                var acceptComponents = calendar.dateComponents([.year, .month, .day], from: prayer.date)
+                acceptComponents.hour = 13
+                acceptComponents.minute = 0
+                acceptComponents.second = 0
+                acceptComponents.timeZone = timeZone
+                if let date = calendar.date(from: acceptComponents), date > now {
+                    let content = UNMutableNotificationContent()
+                    content.title = "🤲 Пусть Аллах примет ваш намаз!"
+                    content.body = Talk.say(
+                        "Пятничная молитва — Джума в \(time) — \(city.name). Сегодня лучший день для суры «Аль-Кахф» и салаватов.",
+                        "Jumu'ah at \(time) — \(city.name). May Allah accept your prayer!"
+                    )
+                    content.sound = .default
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: acceptComponents, repeats: false)
+                    let request = UNNotificationRequest(
+                        identifier: "\(Self.fridayIDPrefix)accept-\(Int(prayer.date.timeIntervalSince1970))",
+                        content: content,
+                        trigger: trigger
+                    )
+                    try? await center.add(request)
+                    fridayReminders += 1
+                }
             }
         }
 
