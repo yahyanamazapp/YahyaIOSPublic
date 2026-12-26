@@ -34,6 +34,8 @@
 		<string>snssdk1233</string>
 		<string>vk</string>
 		<string>yandexnavi</string>
+		<string>yandexmaps</string>
+		<string>comgooglemaps</string>
 		<string>yandex-taxi</string>
 		<string>googlechrome</string>
 	</array>

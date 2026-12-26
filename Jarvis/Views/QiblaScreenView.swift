@@ -8,6 +8,7 @@
 import SwiftUI
 import Combine
 import CoreLocation
+import UIKit
 
 struct CentralMosqueInfo {
     let name: String
@@ -260,10 +261,88 @@ struct QiblaScreenView: View {
         return result
     }
 
-    private func routeURL(city: PrayerCity, mosque: CentralMosqueInfo) -> URL? {
-        let query = mosque.address + ", " + city.name
-        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        return URL(string: "https://maps.google.com/?q=" + encoded)
+    private struct MapOption {
+        let title: String
+        let url: URL
+    }
+
+    private func routeQuery(city: PrayerCity, mosque: CentralMosqueInfo) -> String {
+        let cityName = mosque.city.isEmpty ? city.name : mosque.city
+        return [mosque.name, mosque.address, cityName]
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
+
+    private func mapOptions(city: PrayerCity, mosque: CentralMosqueInfo) -> [MapOption] {
+        let query = routeQuery(city: city, mosque: mosque)
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&+=?#")
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        var options: [MapOption] = []
+        if let url = URL(string: "https://maps.apple.com/?daddr=\(encoded)&dirflg=d") {
+            options.append(MapOption(title: "Карты Apple", url: url))
+        }
+        let hasYandex = UIApplication.shared.canOpenURL(URL(string: "yandexnavi://")!)
+            || UIApplication.shared.canOpenURL(URL(string: "yandexmaps://")!)
+        if hasYandex, let url = URL(string: "https://yandex.ru/maps/?rtext=~\(encoded)&rtt=auto") {
+            options.append(MapOption(title: "Яндекс Навигатор", url: url))
+        }
+        if UIApplication.shared.canOpenURL(URL(string: "comgooglemaps://")!),
+           let url = URL(string: "comgooglemaps://?daddr=\(encoded)&directionsmode=driving") {
+            options.append(MapOption(title: "Google Карты", url: url))
+        }
+        return options
+    }
+
+    private func openRoute(city: PrayerCity, mosque: CentralMosqueInfo) {
+        let options = mapOptions(city: city, mosque: mosque)
+        guard let first = options.first else { return }
+        if options.count == 1 {
+            UIApplication.shared.open(first.url)
+            return
+        }
+        let alert = UIAlertController(
+            title: t("Открыть маршрут в…", "Бағытты ашу…", "Yoʻnalishni ochish…"),
+            message: nil,
+            preferredStyle: .actionSheet
+        )
+        for option in options {
+            alert.addAction(UIAlertAction(title: option.title, style: .default) { _ in
+                UIApplication.shared.open(option.url)
+            })
+        }
+        alert.addAction(UIAlertAction(title: t("Отмена", "Бас тарту", "Bekor qilish"), style: .cancel))
+        guard let controller = topViewController() else { return }
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = controller.view
+            popover.sourceRect = CGRect(
+                x: controller.view.bounds.midX,
+                y: controller.view.bounds.midY,
+                width: 1,
+                height: 1
+            )
+            popover.permittedArrowDirections = []
+        }
+        controller.present(alert, animated: true)
+    }
+
+    private func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes
+            .first { $0.activationState == .foregroundActive }?
+            .windows.first { $0.isKeyWindow }
+            ?? scenes.first?.windows.first { $0.isKeyWindow }
+        var controller = window?.rootViewController
+        while let presented = controller?.presentedViewController {
+            controller = presented
+        }
+        if let navigation = controller as? UINavigationController {
+            return navigation.visibleViewController ?? navigation
+        }
+        if let tab = controller as? UITabBarController {
+            return tab.selectedViewController ?? tab
+        }
+        return controller
     }
 
     var body: some View {
@@ -327,16 +406,17 @@ struct QiblaScreenView: View {
                                     .font(.footnote)
                                     .foregroundStyle(.white.opacity(0.75))
                                 HStack(spacing: 10) {
-                                    if let url = routeURL(city: city, mosque: mosque) {
-                                        Link(destination: url) {
-                                            Text(t("Маршрут", "Бағыт", "Yoʻnalish"))
-                                                .font(.footnote.weight(.semibold))
-                                                .foregroundStyle(Color.jarvisBackground)
-                                                .padding(.horizontal, 14)
-                                                .padding(.vertical, 8)
-                                                .background(Color.jarvisCyan, in: Capsule())
-                                        }
+                                    Button {
+                                        openRoute(city: city, mosque: mosque)
+                                    } label: {
+                                        Text(t("Маршрут", "Бағыт", "Yoʻnalish"))
+                                            .font(.footnote.weight(.semibold))
+                                            .foregroundStyle(Color.jarvisBackground)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .background(Color.jarvisCyan, in: Capsule())
                                     }
+                                    .buttonStyle(.plain)
                                     if !mosques.isEmpty {
                                         Button {
                                             showMosquePicker = true
