@@ -485,6 +485,7 @@ enum StoryShare {
             share(image: image, fallbackText: fallbackText)
             return
         }
+        UIPasteboard.general.string = fallbackText
         presentShareSheet(items: [video, fallbackText])
     }
 
