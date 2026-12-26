@@ -12,6 +12,8 @@ struct DuaScreenView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var isTyping = false
+    @State private var shareTarget: Dua?
+    @State private var isPreparingVideo = false
     @AppStorage(appLanguageKey) private var lang = AppLanguage.russian.rawValue
 
     private func t(_ ru: String, _ kk: String, _ uz: String) -> String {
@@ -95,6 +97,42 @@ struct DuaScreenView: View {
                 }
             }
         }
+        .overlay {
+            if isPreparingVideo {
+                ZStack {
+                    Color.black.opacity(0.45).ignoresSafeArea()
+                    VStack(spacing: 10) {
+                        ProgressView()
+                            .tint(.white)
+                        Text(t("Готовим видео с озвучкой…", "Дыбыспен видео дайындап жатырмыз…", "Ovozli video tayyorlanmoqda…"))
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                    .padding(20)
+                    .background(Color.jarvisPanel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+            }
+        }
+        .confirmationDialog(
+            t("Поделиться дуа", "Дұғамен бөлісу", "Duo bilan ulashish"),
+            isPresented: Binding(
+                get: { shareTarget != nil },
+                set: { if !$0 { shareTarget = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let dua = shareTarget {
+                Button(t("Фото", "Фото", "Foto")) {
+                    sharePhoto(dua)
+                }
+                if StoryShare.audioURL(for: dua) != nil {
+                    Button(t("Видео с озвучкой", "Дыбыспен видео", "Ovozli video")) {
+                        shareVideo(dua)
+                    }
+                }
+            }
+            Button(t("Отмена", "Болдырмау", "Bekor qilish"), role: .cancel) {}
+        }
         .preferredColorScheme(.dark)
     }
 
@@ -164,17 +202,39 @@ struct DuaScreenView: View {
         }
     }
 
+    private func shareText(for dua: Dua) -> String {
+        var parts = [dua.arabic]
+        if let transcription = dua.transcription, !transcription.isEmpty {
+            parts.append(transcription)
+        }
+        parts.append(dua.translation)
+        parts.append(dua.source)
+        return parts.joined(separator: "\n\n")
+    }
+
+    private func sharePhoto(_ dua: Dua) {
+        if let image = StoryShare.makeImage(StoryShare.content(for: dua)) {
+            StoryShare.share(image: image, fallbackText: shareText(for: dua))
+        }
+    }
+
+    private func shareVideo(_ dua: Dua) {
+        guard let image = StoryShare.makeImage(StoryShare.content(for: dua)),
+              let audio = StoryShare.audioURL(for: dua) else {
+            sharePhoto(dua)
+            return
+        }
+        isPreparingVideo = true
+        Task {
+            await StoryShare.shareVideo(image: image, audioURL: audio, fallbackText: shareText(for: dua))
+            isPreparingVideo = false
+        }
+    }
+
     // MARK: - Dua card
 
     private func duaCard(_ dua: Dua) -> some View {
         let liked = DuaFavoritesStore.shared.isFavorite(dua.id)
-        var shareParts = [dua.arabic]
-        if let transcription = dua.transcription, !transcription.isEmpty {
-            shareParts.append(transcription)
-        }
-        shareParts.append(dua.translation)
-        shareParts.append(dua.source)
-        let shareText = shareParts.joined(separator: "\n\n")
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(dua.arabic)
@@ -253,9 +313,7 @@ struct DuaScreenView: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    if let image = StoryShare.makeImage(StoryShare.content(for: dua)) {
-                        StoryShare.share(image: image, fallbackText: shareText)
-                    }
+                    shareTarget = dua
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")

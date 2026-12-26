@@ -5,6 +5,7 @@
 //  Картинка для сторис Инстаграма: сверху «Яхья» с описанием, снизу дуа или хадис с транскрипцией.
 //
 
+import AVFoundation
 import UIKit
 
 @MainActor
@@ -401,6 +402,187 @@ enum StoryShare {
 
     static func share(image: UIImage, fallbackText: String) {
         presentShareSheet(items: [image, fallbackText])
+    }
+
+    static func audioURL(for dua: Dua) -> URL? {
+        if let audio = dua.audio, !audio.isEmpty {
+            let name = ((audio as NSString).lastPathComponent as NSString).deletingPathExtension
+            if let url = Bundle.main.url(forResource: name, withExtension: "mp3") {
+                return url
+            }
+        }
+        return ContentSpeech.ayahURLs(source: dua.source).first
+    }
+
+    static func shareVideo(image: UIImage, audioURL: URL, fallbackText: String) async {
+        guard let local = await localAudioFile(from: audioURL),
+              let video = await makeVideo(image: image, audioURL: local) else {
+            share(image: image, fallbackText: fallbackText)
+            return
+        }
+        presentShareSheet(items: [video, fallbackText])
+    }
+
+    private static func localAudioFile(from url: URL) async -> URL? {
+        if url.isFileURL { return url }
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, !data.isEmpty else {
+                return nil
+            }
+            let destination = FileManager.default.temporaryDirectory
+                .appendingPathComponent("dua-audio-\(UUID().uuidString).mp3")
+            try data.write(to: destination)
+            return destination
+        } catch {
+            return nil
+        }
+    }
+
+    private static func makeVideo(image: UIImage, audioURL: URL) async -> URL? {
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yahya-dua-\(UUID().uuidString).mp4")
+        try? FileManager.default.removeItem(at: output)
+        guard let writer = try? AVAssetWriter(outputURL: output, fileType: .mp4) else { return nil }
+        let width = Int(storySize.width)
+        let height = Int(storySize.height)
+        let fps: Int32 = 10
+
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: 1_500_000,
+                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+            ],
+        ])
+        videoInput.expectsMediaDataInRealTime = false
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+            assetWriterInput: videoInput,
+            sourcePixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferWidthKey as String: width,
+                kCVPixelBufferHeightKey as String: height,
+            ]
+        )
+        let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: 44_100,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderBitRateKey: 96_000,
+        ])
+        audioInput.expectsMediaDataInRealTime = false
+        guard writer.canAdd(videoInput), writer.canAdd(audioInput) else { return nil }
+        writer.add(videoInput)
+        writer.add(audioInput)
+
+        let asset = AVURLAsset(url: audioURL)
+        guard let reader = try? AVAssetReader(asset: asset) else { return nil }
+        guard let tracks = try? await asset.loadTracks(withMediaType: .audio),
+              let track = tracks.first else { return nil }
+        let readerOutput = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 44_100,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false,
+        ])
+        readerOutput.alwaysCopiesSampleData = false
+        guard reader.canAdd(readerOutput) else { return nil }
+        reader.add(readerOutput)
+
+        let loaded = (try? await asset.load(.duration)) ?? .zero
+        let seconds = CMTimeGetSeconds(loaded)
+        let totalSeconds = (seconds.isFinite && seconds > 0) ? min(seconds, 60) : 6
+
+        guard writer.startWriting() else { return nil }
+        writer.startSession(atSourceTime: .zero)
+        guard reader.startReading() else {
+            writer.cancelWriting()
+            return nil
+        }
+
+        while writer.status == .writing {
+            guard let sample = readerOutput.copyNextSampleBuffer() else { break }
+            while writer.status == .writing && !audioInput.isReadyForMoreMediaData {
+                try? await Task.sleep(nanoseconds: 5_000_000)
+            }
+            if writer.status == .writing {
+                audioInput.append(sample)
+            }
+        }
+        audioInput.markAsFinished()
+        reader.cancelReading()
+
+        guard writer.status == .writing else { return nil }
+        let frameCount = max(1, Int((totalSeconds * Double(fps)).rounded(.up)))
+        var frame = 0
+        while frame < frameCount && writer.status == .writing {
+            if !videoInput.isReadyForMoreMediaData {
+                try? await Task.sleep(nanoseconds: 5_000_000)
+                continue
+            }
+            guard let buffer = makePixelBuffer(from: image, width: width, height: height, pool: adaptor.pixelBufferPool) else {
+                break
+            }
+            let time = CMTime(value: CMTimeValue(frame), timescale: fps)
+            adaptor.append(buffer, withPresentationTime: time)
+            frame += 1
+        }
+        videoInput.markAsFinished()
+
+        if writer.status == .writing {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                writer.finishWriting { continuation.resume() }
+            }
+        }
+        guard writer.status == .completed else { return nil }
+        return output
+    }
+
+    private static func makePixelBuffer(
+        from image: UIImage,
+        width: Int,
+        height: Int,
+        pool: CVPixelBufferPool?
+    ) -> CVPixelBuffer? {
+        guard let cgImage = image.cgImage else { return nil }
+        var buffer: CVPixelBuffer?
+        if let pool {
+            CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer)
+        }
+        if buffer == nil {
+            let attributes: [String: Any] = [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferWidthKey as String: width,
+                kCVPixelBufferHeightKey as String: height,
+            ]
+            CVPixelBufferCreate(
+                kCFAllocatorDefault,
+                width,
+                height,
+                kCVPixelFormatType_32BGRA,
+                attributes as CFDictionary,
+                &buffer
+            )
+        }
+        guard let pixelBuffer = buffer else { return nil }
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, []) }
+        guard let context = CGContext(
+            data: CVPixelBufferGetBaseAddress(pixelBuffer),
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        ) else { return nil }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return pixelBuffer
     }
 
     private static func presentShareSheet(items: [Any]) {
