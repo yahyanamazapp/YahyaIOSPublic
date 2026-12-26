@@ -51,7 +51,17 @@ final class ContentSpeech: NSObject, AVAudioPlayerDelegate {
     /// Пробует включить чтение аята шейхом. Возвращает false, если ссылки нет.
     @discardableResult
     func playAyah(source: String, fallback: @escaping () -> Void) -> Bool {
-        let urls = Self.ayahURLs(source: source)
+        play(urls: Self.ayahURLs(source: source), fallback: fallback)
+    }
+
+    /// Включает запись дуа из ресурсов приложения (имя файла без расширения).
+    @discardableResult
+    func playDuaAudio(_ name: String, fallback: @escaping () -> Void) -> Bool {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else { return false }
+        return play(urls: [url], fallback: fallback)
+    }
+
+    private func play(urls: [URL], fallback: @escaping () -> Void) -> Bool {
         guard !urls.isEmpty else { return false }
         stopAudio()
         if synthesizer.isSpeaking {
@@ -72,6 +82,14 @@ final class ContentSpeech: NSObject, AVAudioPlayerDelegate {
             return
         }
         queue.removeFirst()
+        if url.isFileURL {
+            guard let data = try? Data(contentsOf: url), !data.isEmpty else {
+                fallback(token: token)
+                return
+            }
+            start(data: data, token: token)
+            return
+        }
         URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
             DispatchQueue.main.async {
                 guard let self, token == self.generation else { return }
@@ -79,18 +97,23 @@ final class ContentSpeech: NSObject, AVAudioPlayerDelegate {
                     self.fallback(token: token)
                     return
                 }
-                do {
-                    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-                    try AVAudioSession.sharedInstance().setActive(true)
-                    let player = try AVAudioPlayer(data: data)
-                    player.delegate = self
-                    self.audioPlayer = player
-                    player.play()
-                } catch {
-                    self.fallback(token: token)
-                }
+                self.start(data: data, token: token)
             }
         }.resume()
+    }
+
+    private func start(data: Data, token: Int) {
+        guard token == generation else { return }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
+            let player = try AVAudioPlayer(data: data)
+            player.delegate = self
+            self.audioPlayer = player
+            player.play()
+        } catch {
+            fallback(token: token)
+        }
     }
 
     private func fallback(token: Int) {

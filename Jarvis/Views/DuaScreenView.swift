@@ -151,11 +151,16 @@ struct DuaScreenView: View {
             .compactMap { $0 }
             .filter { !$0.isEmpty }
         let text = parts.joined(separator: ". ")
-        let started = ContentSpeech.shared.playAyah(source: dua.source) {
-            ContentSpeech.shared.speak(text)
+        let fallback = { ContentSpeech.shared.speak(text) }
+        if let audio = dua.audio, !audio.isEmpty {
+            let name = ((audio as NSString).lastPathComponent as NSString).deletingPathExtension
+            if ContentSpeech.shared.playDuaAudio(name, fallback: fallback) {
+                return
+            }
         }
+        let started = ContentSpeech.shared.playAyah(source: dua.source, fallback: fallback)
         if !started {
-            ContentSpeech.shared.speak(text)
+            fallback()
         }
     }
 

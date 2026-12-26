@@ -14,6 +14,7 @@ struct Dua: Identifiable, Codable, Hashable {
     let transcription: String?
     let translation: String
     let source: String
+    let audio: String?
 }
 
 @MainActor
