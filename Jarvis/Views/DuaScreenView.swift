@@ -225,8 +225,9 @@ struct DuaScreenView: View {
             return
         }
         isPreparingVideo = true
+        let caption = shareText(for: dua) + "\n\n@yahya.namaz.app · https://instagram.com/yahya.namaz.app"
         Task {
-            await StoryShare.shareVideo(image: image, audioURL: audio, fallbackText: shareText(for: dua))
+            await StoryShare.shareVideo(image: image, audioURL: audio, fallbackText: caption)
             isPreparingVideo = false
         }
     }
