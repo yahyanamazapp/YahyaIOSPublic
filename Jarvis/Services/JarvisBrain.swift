@@ -12,6 +12,12 @@ import Foundation
 import UIKit
 import UserNotifications
 
+struct PrayerScheduleCard {
+    let city: String
+    let dateText: String
+    let rows: [(name: String, time: String, isNext: Bool)]
+}
+
 struct JarvisReply {
     var text: String
     /// What Jarvis says aloud; the text is used when this is nil.
@@ -38,6 +44,8 @@ struct JarvisReply {
     var showDuasScreen: Bool?
     /// Set when a contact should be chosen and a message with this text sent.
     var shareScheduleBody: String?
+    /// Set when the prayer schedule should be shared as a story card.
+    var scheduleCard: PrayerScheduleCard?
 }
 
 @MainActor
@@ -110,8 +118,8 @@ final class JarvisBrain {
 
     // MARK: - Prayer schedule in a message
 
-    /// «Отправь расписание намаза» — выбирается контакт, и открывается
-    /// окно нового сообщения с временами намаза на сегодня.
+    /// «Отправь расписание намаза» — открывается карточка с временами
+    /// намаза на сегодня, как у дуа и хадисов, и меню «Поделиться».
     private func scheduleShareReply(_ text: String) async -> JarvisReply? {
         let asksSend = text.contains("отправ") || text.contains("скинь") || text.contains("пошли")
             || text.contains("подел") || text.contains("send") || text.contains("share")
@@ -138,12 +146,30 @@ final class JarvisBrain {
             "Prayer times today, \(service.cityName):\n\(list)"
         )
 
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: Talk.isEnglish ? "en_US" : "ru_RU")
+        formatter.dateFormat = Talk.isEnglish ? "MMMM d, yyyy" : "d MMMM yyyy"
+        let dateText = formatter.string(from: Date())
+
+        let now = Date()
+        var nextChosen = false
+        let rows: [(name: String, time: String, isNext: Bool)] = times.map { prayer in
+            let clock = Self.clockText(prayer.date, timeZone: service.timeZone)
+            var isNext = false
+            if !nextChosen && prayer.date > now {
+                isNext = true
+                nextChosen = true
+            }
+            return (prayer.name, clock, isNext)
+        }
+
         return JarvisReply(
             text: Talk.say(
-                "Выберите контакт — открою сообщение с расписанием намаза.",
-                "Choose a contact — I will open a message with today's prayer times."
+                "Открываю карточку с расписанием намаза — выберите, куда отправить.",
+                "Opening the prayer times card — choose where to share it."
             ),
-            shareScheduleBody: body
+            shareScheduleBody: body,
+            scheduleCard: PrayerScheduleCard(city: service.cityName, dateText: dateText, rows: rows)
         )
     }
 

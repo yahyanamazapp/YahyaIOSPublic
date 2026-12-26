@@ -404,6 +404,71 @@ enum StoryShare {
         presentShareSheet(items: [image, fallbackText])
     }
 
+    static func makeSchedule(
+        cityName: String,
+        dateText: String,
+        rows: [(name: String, time: String, isNext: Bool)]
+    ) -> UIImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: storySize, format: format).image { context in
+            let cg = context.cgContext
+            drawBackground(cg)
+            drawHeader()
+            var y: CGFloat = 548
+            drawCentered(
+                "РАСПИСАНИЕ НАМАЗА",
+                y: y,
+                font: .systemFont(ofSize: 28, weight: .bold),
+                color: gold,
+                kern: 4,
+                height: 40
+            )
+            y += 62
+            drawCentered(
+                cityName,
+                y: y,
+                font: .systemFont(ofSize: 66, weight: .bold),
+                color: textColor,
+                kern: 1,
+                height: 88
+            )
+            y += 102
+            drawCentered(
+                dateText,
+                y: y,
+                font: .systemFont(ofSize: 30, weight: .regular),
+                color: gold,
+                kern: 1,
+                height: 44
+            )
+            y += 96
+            for row in rows {
+                drawCentered(
+                    "\(row.name) — \(row.time)",
+                    y: y,
+                    font: .systemFont(ofSize: 48, weight: row.isNext ? .bold : .semibold),
+                    color: row.isNext ? gold : textColor,
+                    kern: 0.5,
+                    height: 66
+                )
+                y += 88
+            }
+            drawFooter()
+        }
+    }
+
+    static func shareSchedule(
+        cityName: String,
+        dateText: String,
+        rows: [(name: String, time: String, isNext: Bool)],
+        fallbackText: String
+    ) {
+        guard let image = makeSchedule(cityName: cityName, dateText: dateText, rows: rows) else { return }
+        share(image: image, fallbackText: fallbackText)
+    }
+
     static func audioURL(for dua: Dua) -> URL? {
         if let audio = dua.audio, !audio.isEmpty {
             let name = ((audio as NSString).lastPathComponent as NSString).deletingPathExtension

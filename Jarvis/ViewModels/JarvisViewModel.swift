@@ -270,7 +270,14 @@ final class JarvisViewModel {
             if reply.showDuasScreen == true {
                 self.showDuasScreen = true
             }
-            if let body = reply.shareScheduleBody {
+            if let card = reply.scheduleCard {
+                StoryShare.shareSchedule(
+                    cityName: card.city,
+                    dateText: card.dateText,
+                    rows: card.rows,
+                    fallbackText: reply.shareScheduleBody ?? ""
+                )
+            } else if let body = reply.shareScheduleBody {
                 self.scheduleShare = JarvisMessage.ScheduleShareRequest(body: body)
             }
             self.speak(reply.spoken ?? reply.text)

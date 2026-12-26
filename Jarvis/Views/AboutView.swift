@@ -39,6 +39,7 @@ struct AboutView: View {
 
     private var changes: [String] {
         [
+            t("Расписание намаза отправляется карточкой", "Намаз кестесі карточкамен жіберіледі", "Namoz jadvali kartochka bilan yuboriladi"),
             t("Дуа можно отправить фото или видео с озвучкой", "Дұғаны дыбыспен фото немесе видео ретінде жіберуге болады", "Duoni ovozli foto yoki video qilib yuborish mumkin"),
             t("Дуа теперь озвучивают чтецы", "Дұғаларды енді қарилар оқиды", "Duolarni endi qorilar oʻqiydi"),
             t("Карточка спонсора «Кафе Zeytun» с телефоном и адресом", "«Кафе Zeytun» демеушісінің телефоны мен мекенжайы бар карточкасы", "«Kafe Zeytun» homiysining telefoni va manzili bilan kartochkasi"),
